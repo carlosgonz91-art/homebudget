@@ -2054,9 +2054,25 @@ function stmtPoints(acctId){
 // Balance over time for a set of bank-synced accounts. Bank sync only started recently, so before an account's first
 // sync its line comes from the balances printed on the statements you imported. An account with neither stays flat.
 // the app accounts whose statements describe this bank account: its own, plus a statement-only account with the same last 4 digits
+// a workplace plan read from statements (ref "netbenefits:<plan>-<first name>") and the same plan once the bank feed sends it:
+// the plan name has to match, the owner has to fit (when the feed names one), and the balances have to be close.
+// Each feed account pairs with one statement account, so two spouses on one plan never swap.
+const planKey=n=>{const kind=/\b(401\(k\)|403\(b\)|457\(b\)|401\(a\))/i;if(!kind.test(n||'')) return '';let org=String(n).replace(kind,'|').split('|')[0].replace(/^The\s+/i,'').trim();const ws=org.split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)&&!/^(of|and|the)$/i.test(w));if(org.length>16&&ws.length>1) org=ws.map(w=>w[0].toUpperCase()).join('');return org.toLowerCase().replace(/[^a-z0-9]/g,'');};
+function planPairs(){
+  const out=new Map(),st=S.accounts.filter(a=>!a.sf&&/^netbenefits:/.test(a.ref||''));if(!st.length) return out;
+  const owners=st.map(a=>a.ref.split('-').pop()).filter(Boolean),B=S.balSf||{},pairs=[];
+  S.accounts.filter(b=>b.sf).forEach(b=>{const k=planKey(String(b.name||'').replace(/••\d{4}\s*$/,''));if(!k) return;
+    const hay=((b.ref||'')+' '+(b.name||'')).toLowerCase(),hint=owners.find(o=>hay.includes(o))||'';
+    st.forEach(a=>{const ak=a.ref.slice(12).split('-').slice(0,-1).join('-'),ow=a.ref.split('-').pop();if(ak!==k) return;if(hint&&hint!==ow) return;
+      const sv=B['stmt:'+a.id],bv=B[b.sf],r=sv&&bv&&sv.v>0?Math.abs(bv.v-sv.v)/sv.v:0.2;if(!hint&&r>0.25) return;
+      pairs.push({a,b,s:(hint?0:1)+r});});});
+  const ua=new Set(),ub=new Set();pairs.sort((x,y)=>x.s-y.s).forEach(p=>{if(ua.has(p.a.id)||ub.has(p.b.id)) return;ua.add(p.a.id);ub.add(p.b.id);out.set(p.a.id,p.b);});
+  return out;
+}
 function stmtTwins(a,sfId){
   const raw=(S.sfRaw||[]).find(r=>r.id===sfId)||{},l4=(a&&acctL4(a))||((String(raw.name||'').match(/(\d{4})\D*$/)||[])[1])||'';
-  const out=a?[a.id]:[];if(l4) S.accounts.forEach(x=>{if(x!==a&&!x.sf&&acctL4(x)===l4) out.push(x.id);});return out;
+  const out=a?[a.id]:[];if(l4) S.accounts.forEach(x=>{if(x!==a&&!x.sf&&acctL4(x)===l4) out.push(x.id);});
+  if(a) planPairs().forEach((b,id)=>{if(b===a&&!out.includes(id)) out.push(id);});return out;
 }
 function balSeries(ids,split){
   ids=[...new Set([...ids].map(i=>String(i).startsWith('stmt:')?'acct:'+String(i).slice(5):i))];
@@ -2240,7 +2256,7 @@ function accountsHTML(ym){
   const known=G.flatMap(g=>g[1]),has=rows.some(r=>r.b);let tot=0,body='';
   const money=(v,cls)=>'<span class="agv '+(cls||'')+(v<0?' neg':'')+'">'+fmt(v)+'</span>';
   for(const [gn,ty,col] of G){
-    const rs=rows.filter(r=>ty.includes(r.a.type)||(gn==='Other'&&!known.includes(r.a.type)));
+    const PP=[...planPairs().values()],eT=a=>PP.includes(a)?'brokerage':a.type,rs=rows.filter(r=>ty.includes(eT(r.a))||(gn==='Other'&&!known.includes(eT(r.a))));
     if(!rs.length) continue;
     rs.forEach(r=>{const live=r.b&&!r.b.past&&!r.b.stmt,G=live?sfGroup(r.a):null;if(G){const f=x=>parseFloat(x.balance)||0;r.G=G;r.tv=G.g.reduce((x,y)=>x+f(y),0);r.av=f(G.me);r.vt=r.tv-r.av;}else{r.vt=live?vaultTotal(r.a):0;r.tv=r.b?r.b.v+r.vt:0;}});const sub=rs.reduce((x,r)=>x+r.tv,0);tot+=sub;
     body+='<details class="ag" data-ag="'+esc(gn)+'"'+((UI.agOpen||{})[gn]?' open':'')+'><summary><i class="agd" style="background:'+col+'"></i><span class="agt1">'+gn+'</span><span class="agc">'+rs.length+'</span><span class="agsp"></span>'+(has?money(sub,'agsum'):'')+'</summary>'
@@ -2668,7 +2684,7 @@ function payParse(v){const t=String(v||'').replace(/[$\s]+/g,m=>m.includes(' ')|
 function seedLoan(){
   try{if(!S.lt1){const L=S.accounts.find(x=>x.type==='loan'&&/sunrise trail|300,?000/i.test(x.name));if(L){if(L.rate==null){L.rate=2.875;L.rateSrc='statement';L.rateAt=todayISO();}if(!(L.pay>0)) L.pay=1244.68;if(L.extra==null) L.extra=300;if(!(L.escrow>0)) L.escrow=941.93;S.lt1=1;save();}}}catch(e){}
 }
-function invIds(){const H=S.holdings||{},o=Object.keys(H).filter(i=>H[i]&&H[i].length&&(!i.startsWith('stmt:')||(a=>a&&!a.closed)(S.accounts.find(x=>x.id===i.slice(5)))));S.accounts.forEach(a=>{if(a.type==='brokerage'&&a.sf&&!o.includes(a.sf)&&S.balSf&&S.balSf[a.sf]&&Math.abs(+S.balSf[a.sf].v||0)>=1) o.push(a.sf);});return o;}
+function invIds(){const H=S.holdings||{},o=Object.keys(H).filter(i=>H[i]&&H[i].length&&(!i.startsWith('stmt:')||(a=>a&&!a.closed&&!isTwin(a))(S.accounts.find(x=>x.id===i.slice(5)))));S.accounts.forEach(a=>{if(a.type==='brokerage'&&a.sf&&!o.includes(a.sf)&&S.balSf&&S.balSf[a.sf]&&Math.abs(+S.balSf[a.sf].v||0)>=1) o.push(a.sf);});return o;}
 function cashByAcct(){const H=S.holdings||{},L=[];let tot=0;invIds().forEach(id=>{const hs=H[id]||[];const b=S.balSf&&S.balSf[id];let pos=0,c=0;hs.forEach(h=>{pos+=h.value||0;if(isCashPos(h)) c+=h.value||0;});const extra=b&&b.v!=null?Math.max(0,b.v-pos):0,v=c+(extra>=1?extra:0),all=b&&b.v!=null?b.v:pos;if(v>=0.5){L.push({id,name:ivNm(id),v,all});tot+=v;}});L.sort((a,b)=>b.v-a.v);const by={};L.forEach(x=>by[x.id]=x.v);return {tot,L,by};}
 function invWidgetHTML(ym){
   if(pastYM(ym)) return invPastHTML(ym);
@@ -4201,7 +4217,7 @@ function sfCardHTML(){
   if(!SF.access) return hd+'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Pulls new transactions straight from your banks with SimpleFIN. <a href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Create a setup token</a>, then paste it here.</p></details><div class="row"><input type="text" id="sfToken" placeholder="Paste setup token" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" data-act="sfconnect">Connect</button></div><p class="sub" style="margin:10px 0 0">The access link stays in this browser and is never exported.</p></section>';
   return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Connected'+(SF.last?' · synced '+new Date(SF.last*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</p><div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.86.0';
+const APP_VERSION='1.86.1';
 {const v=document.getElementById('ver');if(v)v.textContent='v'+APP_VERSION;}
 function rawCardHTML(){
   const R=S.sfRaw;if(!R||!R.length)return '';
