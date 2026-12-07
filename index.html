@@ -2114,6 +2114,37 @@ function fixPlanAccounts(){
     if(a.type==='brokerage') S.txns.forEach(t=>{if(t.acct===a.id&&t.cat==='Income'&&!t.man&&t.amount>0&&/\bcontribution\b/i.test(t.desc||'')){t.cat='Investing';n++;}});}
   if(n) UI.mdc={};return n;
 }
+// Discover savings moved to Capital One 360, and SimpleFIN can keep sending both feeds: one account, listed and counted twice.
+// The pair is remembered in S.sfDrop (old feed id → new feed id), so the old feed stays ignored even if the new one skips a sync.
+function findMovedFeeds(list){
+  const info=r=>({id:r.id,org:String((r.org&&(r.org.name||r.org.domain))||(S.sfOrgOf||{})[r.id]||''),l4:(String(r.name||'').match(/(\d{4})(?!.*\d)/)||[])[1]||'',sav:/saving/i.test(String(r.name||''))});
+  const F=(list||[]).map(info).filter(f=>f.sav&&f.l4);
+  for(const o of F.filter(f=>/discover/i.test(f.org))){const n=F.find(f=>f.l4===o.l4&&/capital\s*one/i.test(f.org));if(n){S.sfDrop=S.sfDrop||{};S.sfDrop[o.id]=n.id;}}
+  return S.sfDrop||{};
+}
+// Folds the old feed's account into the new one: its history moves over, rows both feeds sent are kept once.
+function mergeMovedFeeds(){
+  let n=0;
+  for(const [from,to] of Object.entries(S.sfDrop||{})){
+    const old=S.accounts.find(a=>a.sf===from),keep=S.accounts.find(a=>a.sf===to);
+    if(!old||!keep||old===keep) continue;
+    const pool=S.txns.filter(t=>t.acct===keep.id),used=new Set(),gone=new Set();
+    for(const t of S.txns.filter(t=>t.acct===old.id)){
+      const m=pool.find(k=>!used.has(k.id)&&Math.abs(k.amount-t.amount)<0.005&&Math.abs(dayNum(k.date)-dayNum(t.date))<=3);
+      if(m){used.add(m.id);gone.add(t.id);if(t.man&&!m.man){m.cat=t.cat;m.man=t.man;if(t.sub)m.sub=t.sub;if(t.splits)m.splits=t.splits;}if(t.nick&&!m.nick)m.nick=t.nick;if(t.src&&!m.src)m.src=t.src;}
+      else{t.acct=keep.id;if(t.key)t.key=t.key.replace(old.id+'|',keep.id+'|');}
+    }
+    S.txns=S.txns.filter(t=>!gone.has(t.id));
+    (S.files||[]).forEach(f=>{if(f.acct===old.id)f.acct=keep.id;});
+    for(const k of Object.keys(S.mappings||{})){const v=S.mappings[k];if(v===old.id)S.mappings[k]=keep.id;else if(v&&v.acct===old.id)v.acct=keep.id;}
+    const H=S.balHist||{};if(H[from]){const nh=H[to]||[];H[to]=H[from].filter(x=>!nh.length||x[0]<nh[0][0]).concat(nh);}
+    for(const o of [S.balHist,S.balSf,S.holdings,S.sfMiss,S.sfOwn,S.sfOrgOf]) if(o) delete o[from];
+    S.sfRaw=(S.sfRaw||[]).filter(r=>r.id!==from);S.pendingTx=(S.pendingTx||[]).filter(t=>t.sf!==from);
+    S.accounts=S.accounts.filter(a=>a!==old);if(UI.impAcct===old.id)UI.impAcct=keep.id;
+    dlog('accounts','Merged an account that moved banks',{removed:old.name,kept:keep.name,sameRows:gone.size});n++;
+  }
+  if(n) UI.mdc={};return n;
+}
 function stmtTwins(a,sfId){
   const raw=(S.sfRaw||[]).find(r=>r.id===sfId)||{},l4=(a&&acctL4(a))||((String(raw.name||'').match(/(\d{4})\D*$/)||[])[1])||'';
   const out=a?[a.id]:[];if(l4) S.accounts.forEach(x=>{if(x!==a&&!x.sf&&acctL4(x)===l4) out.push(x.id);});
@@ -4355,7 +4386,7 @@ function sfCardHTML(){
   if(!SF.access) return hd+'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Pulls new transactions straight from your banks with SimpleFIN. <a href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Create a setup token</a>, then paste it here.</p></details><div class="row"><input type="text" id="sfToken" placeholder="Paste setup token" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" data-act="sfconnect">Connect</button></div><p class="sub" style="margin:10px 0 0">The access link stays in this browser and is never exported.</p></section>';
   return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Connected'+(SF.last?' · synced '+new Date(SF.last*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</p><div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.89.0';
+const APP_VERSION='1.89.1';
 {const v=document.getElementById('ver');if(v)v.textContent='v'+APP_VERSION;}
 function rawCardHTML(){
   const R=S.sfRaw;if(!R||!R.length)return '';
@@ -5172,6 +5203,7 @@ async function sfSync(){
     {const isNew=a=>{const l4=(String(a.name||'').match(/(\d{4})(?!.*\d)/)||[])[1]||'';return !S.accounts.find(x=>x.sf===a.id)&&!(l4&&S.accounts.find(x=>((x.ref||'').split(':')[1]===l4)||(x.name.match(/••(\d{4})/)||[])[1]===l4));};
      if(SF.last&&(j.accounts||[]).some(isNew)){try{const w=await sfFetch(SF.access,Math.floor(Date.now()/1000)-80*86400);if(w&&Array.isArray(w.accounts)){dlog('simplefin','New account found, fetched 80 days',{count:(j.accounts||[]).filter(isNew).length});j=w;}}catch(e){}}}
     dlog('simplefin','Accounts received',(j.accounts||[]).map(a=>{const tx=a.transactions||[],ds=tx.filter(t=>!t.pending).map(t=>+(t.posted||t.transacted_at||0)).filter(Boolean).sort();return {id:a.id,name:a.name,org:a.org&&(a.org.name||a.org.domain),balance:a.balance,available:a['available-balance'],balanceDate:a['balance-date']?new Date((+a['balance-date'])*1000).toISOString().slice(0,10):null,currency:a.currency,tx:tx.length,pending:tx.filter(t=>t.pending).length,first:ds[0]?new Date(ds[0]*1000).toISOString().slice(0,10):null,last:ds.length?new Date(ds[ds.length-1]*1000).toISOString().slice(0,10):null,holdings:(a.holdings||[]).length||undefined,holdingFields:Array.isArray(a.holdings)&&a.holdings[0]?Object.keys(a.holdings[0]):undefined,txFields:tx[0]?Object.keys(tx[0]):undefined};}));
+    {const drop=findMovedFeeds(j.accounts);if(Array.isArray(j.accounts)) j.accounts=j.accounts.filter(a=>!drop[a.id]);mergeMovedFeeds();}
     UI._syncErr=false;SF.prevLast=SF.last;SF.last=Math.floor(Date.now()/1000);await kvSet('simplefin-last',SF.last);UI._okAt=Date.now();
     S.sfRaw=(j.accounts||[]).map(a=>{const o=Object.assign({},a);delete o.transactions;o.txCount=(a.transactions||[]).length;if(o.holdings){o.holdings=o.holdings.length;}return o;});
     // remember how many syncs in a row SimpleFIN left an account out (it sometimes drops a bank for one update, then brings it back)
@@ -5701,7 +5733,7 @@ if(!S.wB1){S.wB1=1;const W=S.widgets;if(W&&Array.isArray(W.hidden)&&W.hidden.inc
   if(n){dlog('app','Travel renamed to Travel & Vacation',{n});save();}})();
 if(!S.karV){S.karV=1;let n=0;for(const t of S.txns){if(t.man||!/karaoke/i.test(t.desc||'')||t.cat!=='Subscriptions') continue;t.cat='Entertainment';n++;}if(n){dlog('app','Karaoke moved to Entertainment',{n});save();}}if((S.hsaV||0)<2){S.hsaV=2;let n=0;for(const r of S.rules||[]){if(r.cat==='Transfer'&&r.match&&'current year individual contribution'.includes(r.match)&&r.match.length>=6){r.cat='Investing';n++;}}for(const t of S.txns){if(t.man||!/\b(individual|employer|hsa) contrib/i.test(t.desc||'')||t.cat==='Investing') continue;if((S.rules||[]).some(r=>r.match&&r.cat!=='Investing'&&normMatch(t.desc).includes(r.match))) continue;t.cat='Investing';n++;}if(n){dlog('app','HSA contributions set to Investing',{n});save();}}if(!S.lendV){S.lendV=1;let n=0;for(const t of S.txns){if(t.man||!/capital one transfer/i.test(t.desc||'')||t.cat==='Lending & paybacks') continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;t.cat='Lending & paybacks';n++;}if(n){dlog('app','Capital One transfers set to Lending & paybacks',{n});save();}}
 if(!S.p2pV){S.p2pV=1;let n=0;for(const t of S.txns){if(t.man||!P2P_RE.test(t.desc||'')||!['Transfer','Other'].includes(t.cat)) continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;const c=P2P_OWN.test(t.desc)?'Transfer':'Uncategorized';if(c!==t.cat){t.cat=c;n++;}}if(n){dlog('app','Venmo/Zelle payments set to review',{n});save();setTimeout(()=>toast(n+' Venmo/Zelle payment'+(n===1?' needs':'s need')+' a category. Tap Review uncategorized in Settings.'),1500);}}
-try{if(fixPlanAccounts()){save();render();}}catch(e){}if(!S.gigV){S.gigV=1;let n=0;for(const t of S.txns){if(t.man) continue;const A=S.accounts.find(a=>a.id===t.acct);if(isGigPay(t.desc,t.amount,A)&&!isInc(t.cat)&&!['Transfer','Investing','Lending & paybacks'].includes(t.cat)){t.cat='Income';delete t.sub;n++;}}if(n){UI.mdc={};dlog('app','Gig pay moved to Income',{n});save();render();}}if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
+try{if(fixPlanAccounts()){save();render();}}catch(e){}try{findMovedFeeds(S.sfRaw);if(mergeMovedFeeds()){save();render();}}catch(e){dlog('app','Account merge failed',errInfo(e),'error');}if(!S.gigV){S.gigV=1;let n=0;for(const t of S.txns){if(t.man) continue;const A=S.accounts.find(a=>a.id===t.acct);if(isGigPay(t.desc,t.amount,A)&&!isInc(t.cat)&&!['Transfer','Investing','Lending & paybacks'].includes(t.cat)){t.cat='Income';delete t.sub;n++;}}if(n){UI.mdc={};dlog('app','Gig pay moved to Income',{n});save();render();}}if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
 
 // swipe a banner sideways to dismiss it (touch or mouse); a small x shows on hover for desktop
 (function(){
