@@ -22,7 +22,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 Items picked for the next release. Numbered so they are easy to refer to.
 
-- _(empty)_
+1. Export for Claude (and the debug log): ask "Save to this device" or "Save to Google Drive". Drive saves go to a "Budget logs" folder the app creates (parts under 10 MB), shared with Hannah, readable by Claude through the Drive connector. Needs one extra Google permission (drive.file: the app can only see and change files it made), asked once; the statements folder stays read-only. Carlos may need to add that permission to the Google Cloud consent screen.
 
 ## Later
 
