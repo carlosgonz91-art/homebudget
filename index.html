@@ -483,7 +483,9 @@ td.ds{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .snav{display:flex;gap:8px;overflow-x:auto;margin:0 -2px 14px;padding:2px;scrollbar-width:none}.snav::-webkit-scrollbar{display:none}
 .snav button{flex:none;font:inherit;font-size:13.5px;font-weight:650;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.snav button:hover{border-color:var(--brand);color:var(--brand)}
 #s-sync,#s-import,#acctcard,#s-rules,#s-look,#s-data,#s-help{scroll-margin-top:76px}
-.ivst{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:14px 16px;margin-top:6px}.ivst>div{min-width:0}.ivst small{display:block;color:var(--mute);font-size:12px;font-weight:650;letter-spacing:.02em;margin-bottom:2px}.ivst b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;display:block;overflow-wrap:anywhere}.ivnote{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--mute)}.rdyc{color:var(--good)}.rdyv{font-size:22px;font-weight:800;color:var(--good);font-variant-numeric:tabular-nums}.rdy .ivbar i{background:#10b981}.ivk{font-size:12px;font-weight:700;color:var(--good);margin-top:3px}
+.ivst{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:14px 16px;margin-top:6px}.ivst>div{min-width:0}.ivst small{display:block;color:var(--mute);font-size:12px;font-weight:650;letter-spacing:.02em;margin-bottom:2px}.ivst b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;display:block;overflow-wrap:anywhere}.ivnote{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--mute)}.rdyc{color:var(--good)}.rdyv{font-size:22px;font-weight:800;color:var(--good);font-variant-numeric:tabular-nums}.rdy .ivbar i{background:#10b981}.ivl2{margin-top:8px}.ivr2{padding:11px 6px;border-top:1px solid var(--line);border-radius:10px}.ivr2:first-child{border-top:0}.ivr2.go{cursor:pointer;transition:background .12s}.ivr2.go:hover{background:var(--soft)}.ivr2.go:focus-visible{outline:2px solid var(--brand)}.ivr2a{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.ivr2a b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.ivr2a span{font-weight:800;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap;flex:none}.ivr2b{display:flex;justify-content:space-between;gap:10px;margin-top:3px;font-size:12.5px;color:var(--mute)}.ivr2b em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.ivr2b span{color:var(--good);font-weight:700;white-space:nowrap}
+.ivedb{align-self:center}.ivedh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:-4px 4px 10px}.ivlist.ived>section{position:relative;padding-left:58px}.ivgrip{position:absolute;left:12px;top:12px;width:38px;height:38px;border:0;border-radius:11px;background:var(--track);color:var(--mute);font-size:19px;line-height:1;cursor:grab;touch-action:none;display:grid;place-items:center}.ivgrip:focus-visible{outline:2px solid var(--brand)}.ivlist>section.dragging{position:relative;z-index:6;box-shadow:0 18px 40px -12px rgba(15,18,50,.4);cursor:grabbing}
+.ivk{font-size:12px;font-weight:700;color:var(--good);margin-top:3px}
 .invtot{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin:2px 0 8px;font-variant-numeric:tabular-nums}.invv{font-variant-numeric:tabular-nums;font-size:17px}
 .pt .fi2{display:block;font-size:12.5px;margin-top:1px}.fiw{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin-top:1px}.fiw .atags{flex:none}.fiw .fi2{white-space:nowrap}.fiw .fi2{margin-top:0}.fiw .atags{margin-top:0}.ip .l span.fi{white-space:normal}.ip .l span.fi b{display:inline;color:var(--ink);font-weight:650}
 .rf{animation:posin .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}@media (prefers-reduced-motion:reduce){.rf{animation:none}}
@@ -2070,8 +2072,19 @@ function planPairs(){
   return out;
 }
 // a plan the bank feed sends is an investment account: its deposits ("contribution") are money moved into savings, not income
+// positions and balances left behind by a bank-feed id that no longer exists (for example after a bank is re-linked in SimpleFIN,
+// which gives every account a new id): they showed as extra accounts named "ACT-..." and counted twice in the totals
+function pruneStaleInv(){
+  const R=new Set((S.sfRaw||[]).map(r=>r.id));if(!R.size) return 0;
+  const keep=i=>String(i).startsWith('stmt:')?S.accounts.some(a=>a.id===String(i).slice(5)):(R.has(i)||S.accounts.some(a=>a.sf===i));
+  let n=0;for(const o of [S.holdings||{},S.balSf||{}]) for(const k of Object.keys(o)) if(!keep(k)){delete o[k];n++;}
+  return n;
+}
 function fixPlanAccounts(){
-  let n=0;planPairs().forEach(b=>{if(b.type!=='brokerage'){b.type='brokerage';n++;}
+  let n=pruneStaleInv();
+  planPairs().forEach((b,sid)=>{if(b.type!=='brokerage'){b.type='brokerage';n++;}
+    // the feed's name is the plan's legal name in capitals; use the short name from the statement ("DTCC 401(k) · Carlos")
+    const st=S.accounts.find(x=>x.id===sid);if(st&&/[A-Z]{4,}.*\b(401|403|457)\s*\([A-Z]\)/.test(b.name||'')){const l4=acctL4(b);b.name=st.name+(l4?' ••'+l4:'');n++;}
     S.txns.forEach(t=>{if(t.acct===b.id&&t.cat==='Income'&&!t.man&&t.amount>0){t.cat='Investing';n++;}});});
   if(n) UI.mdc={};return n;
 }
@@ -2257,7 +2270,7 @@ const lastStmt=a=>{const P=stmtPoints(a.id),l=P[P.length-1];return l?{v:l[1],at:
 function accountsHTML(ym){
   if(!S.accounts.length) return '';
   const pm=pastYM(ym),end=pm?ymEnd(ym):null;
-  const B=S.balSf||{},bOf=a=>{if(pm){const v=acctBalAt(a,end);return v==null?null:{v,past:true};}return a.sf?B[a.sf]:(isTwin(a)?null:lastStmt(a));},rows=sortedAccts().filter(a=>!a.closed||(pm&&end<a.closed)).map(a=>({a,b:bOf(a)}));
+  const B=S.balSf||{},bOf=a=>{if(pm){const v=acctBalAt(a,end);return v==null?null:{v,past:true};}return a.sf?B[a.sf]:(isTwin(a)?null:lastStmt(a));},rows=sortedAccts().filter(a=>(!a.closed||(pm&&end<a.closed))&&!isTwin(a)).map(a=>({a,b:bOf(a)}));
   const G=[['Cash',['checking','savings'],'var(--good)'],['Credit cards',['credit'],'var(--bad)'],['Loans',['loan'],'#f97316'],['Investments',['brokerage'],'var(--brand)'],['Other',['other'],'var(--mute)']];
   const known=G.flatMap(g=>g[1]),has=rows.some(r=>r.b);let tot=0,body='';
   const money=(v,cls)=>'<span class="agv '+(cls||'')+(v<0?' neg':'')+'">'+fmt(v)+'</span>';
@@ -2432,7 +2445,7 @@ function flowExportSVG(ym){
   const inc={};for(const t of S.txns){if(t.date.slice(0,7)!==ym||!isInc(t.cat)) continue;const k=t.cat==='Interest'?'Interest':incomeSource(t);inc[k]=(inc[k]||0)+t.amount;}
   let src=Object.entries(inc).filter(e=>e[1]>0.005).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>({n,v,col:['#10b981','#14b8a6','#22c55e','#84cc16','#06b6d4'][i%5]}));
   if(src.length>5){const r=src.slice(4).reduce((a,x)=>a+x.v,0);src=src.slice(0,4).concat([{n:'Other income',v:r,col:'#06b6d4'}]);}
-  if(-left>0.005) src.push({n:'Savings & other',v:-left,col:'#94a3b8'});
+  if(-left>0.005) src.push({n:'Overspent',v:-left,col:'#ef4444'});
   const W=1400,M=48,F="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   const T=(x,y,s,o)=>{o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.s||16)+'" font-weight="'+(o.w||400)+'" fill="'+(o.f||'#1f2433')+'" text-anchor="'+(o.a||'start')+'">'+esc(s)+'</text>';};
   const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
@@ -2446,7 +2459,7 @@ function flowExportSVG(ym){
   const tw=(W-2*M-3*16)/4,ty=156,th=98;
   const chg=hasPrev?(spent-pd.spend)/pd.spend*100:null;
   const tiles=[
-    {k:'INCOME',v:fmt0(income),s:src.filter(x=>x.n!=='Savings & other').length+' source'+(src.filter(x=>x.n!=='Savings & other').length===1?'':'s'),c:'#10b981',bg:'#ecfdf5'},
+    {k:'INCOME',v:fmt0(income),s:src.filter(x=>x.n!=='Overspent').length+' source'+(src.filter(x=>x.n!=='Overspent').length===1?'':'s'),c:'#10b981',bg:'#ecfdf5'},
     {k:'SPENT',v:fmt0(spent),s:income>0.005?pf(spent/income*100)+' of income':'no income this month',c:'#ef4444',bg:'#fef2f2'},
     left>=0?{k:'LEFT OVER',v:fmt0(left),s:income>0.005?pf(left/income*100)+' of income kept':'',c:'#10b981',bg:'#f0fdf4'}:{k:'OVERSPENT',v:fmt0(-left),s:'spent more than earned',c:'#f59e0b',bg:'#fffbeb'},
     {k:'VS LAST MONTH',v:chg===null?'—':(chg>0?'+':chg<0?'−':'')+Math.round(Math.abs(chg))+'%',s:chg===null?'no earlier month to compare':'spending was '+fmt0(pd.spend)+' in '+monthLabel(py).split(' ')[0],c:'#6366f1',bg:'#eef2ff'}];
@@ -2513,7 +2526,7 @@ function flowHTML(ym){
   const inc={};for(const t of S.txns){if(t.date.slice(0,7)!==ym||!isInc(t.cat)) continue;const k=t.cat==='Interest'?'Interest':incomeSource(t);inc[k]=(inc[k]||0)+t.amount;}
   let src=Object.entries(inc).filter(e=>e[1]>0.005).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>({n,v,col:['#10b981','#14b8a6','#22c55e','#84cc16','#06b6d4'][i%5]}));
   if(src.length>4){const r=src.slice(3).reduce((a,x)=>a+x.v,0);src=src.slice(0,3).concat([{n:'Other income',v:r,col:'#06b6d4'}]);}
-  if(-left>0.005) src.push({n:'Savings & other',v:-left,col:'#94a3b8'});
+  if(-left>0.005) src.push({n:'Overspent',v:-left,col:'#ef4444'});
   const mob=window.innerWidth<560,total=items.reduce((a,x)=>a+x.v,0),W=mob?Math.round(Math.max(300,Math.min(560,innerWidth-48))):470,FS=mob?12.5:11.5,LS=mob?16:16,LC=mob?22:17,gap=mob?4:7,minH=mob?27:17,minS=mob?30:30,n=items.length,H0=Math.max(200,n*(mob?29:30));
   const sc=(H0-(n-1)*gap)/total;
   items.forEach(x=>x.h=Math.max(minH,x.v*sc));src.forEach(x=>x.h=Math.max(minS,x.v*sc));
@@ -2521,9 +2534,9 @@ function flowHTML(ym){
   const sx=mob?0:92,sw=10,px=mob?Math.round(W*.36):190,pw=10,cx=mob?W-10:312,cw=10,m1=(sx+sw+px)/2,m2=(px+pw+cx)/2;
   let rib='',nodes='',lab='',srib='',snodes='',slab='',hits='';
   const NOGO=['Left over','Everything else'],NOTE={'Left over':'','Everything else':'Smaller categories, grouped together.'},
-    bse=d.income>0.005?d.income:spent,pS=v=>{const q=bse>0?v/bse*100:0;return q>=1?Math.round(q)+'%':q>0?'<1%':'';},bw=d.income>0.005?'income':'spending',pc=v=>{const q=bse>0?v/bse*100:0;return (q>=10?Math.round(q):(+q.toFixed(1)))+'% of '+bw;},
+    bse=Math.max(d.income,spent),pS=v=>{const q=bse>0?v/bse*100:0;return q>=1?Math.round(q)+'%':q>0?'<1%':'';},bw=d.income>=spent&&d.income>0.005?'income':'spending',pc=v=>{const q=bse>0?v/bse*100:0;return (q>=10?Math.round(q):(+q.toFixed(1)))+'% of '+bw;},
     go=x=>NOGO.includes(x.c)?' data-note="'+esc(x.c+' · '+fmt0(x.v)+' · '+pc(x.v)+(NOTE[x.c]?'. '+NOTE[x.c]:''))+'"':' data-go="'+esc(x.c)+'" data-note="'+esc(x.c+' · '+fmt0(x.v)+' · '+pc(x.v))+'"',
-    goS=x=>x.n==='Savings & other'?' data-note="'+esc('Not a transaction. Spending exceeded income received this month by '+fmt0(x.v)+'. The difference was covered by savings or by income from earlier months.')+'"':' data-go="'+(x.n==='Interest'?'Interest':'Income')+'" data-note="'+esc(x.n+' · '+fmt0(x.v)+' · '+pc(x.v))+'"';
+    goS=x=>x.n==='Overspent'?' data-note="'+esc('Not a transaction. Spending exceeded income received this month by '+fmt0(x.v)+'. The difference was covered by savings or by income from earlier months.')+'"':' data-go="'+(x.n==='Interest'?'Interest':'Income')+'" data-note="'+esc(x.n+' · '+fmt0(x.v)+' · '+pc(x.v))+'"';
   // sources -> pool
   let cs=(H-hS)/2,cp=py0;
   src.forEach((x,i)=>{
@@ -2681,7 +2694,7 @@ const CASHSYM=/^(SPAXX|FDRXX|FZFXX|FCASH|SPRXX|FZDXX|FDLXX|FTEXX|VMFXX|SWVXX|SNV
 function isCashPos(h){const t=((h.sym||'')+' '+(h.desc||'')).toUpperCase();if(/\bCD\b|CERTIFICATE OF DEPOSIT|TREASURY|\bBOND\b|\bNOTE\b/.test(t)&&!/MONEY MARKET/.test(t)) return false;return CASHSYM.test((h.sym||'').toUpperCase())||/MONEY MARKET|FDIC INSURED DEPOSIT|CASH SWEEP|CORE (ACCOUNT|POSITION)|BANK DEPOSIT SWEEP/.test(t);}
 // investment keys: a SimpleFIN account id, or 'stmt:<account id>' for a plan read from its statements
 const acctByInv=id=>S.accounts.find(x=>x.sf===id)||(String(id).startsWith('stmt:')?S.accounts.find(x=>x.id===String(id).slice(5)):null);
-const ivNm=id=>{const a=acctByInv(id),r=(S.sfRaw||[]).find(x=>x.id===id);return a?a.name:(r?String(r.name||'').replace(/\s*\(\d{4}\)\s*$/,''):id);};
+const ivNm=id=>{const a=acctByInv(id),r=(S.sfRaw||[]).find(x=>x.id===id);return a?a.name:(r?String(r.name||'').replace(/\s*\(\d{4}\)\s*$/,''):'Other account');};
 // "1244.68, 300, 941.93" / "1244.68,300,941.93" / "$1,244.68; 300; 941.93" -> ['1244.68','300','941.93']
 function payParse(v){const t=String(v||'').replace(/[$\s]+/g,m=>m.includes(' ')||m.includes('\t')?' ':'').trim();if(!t) return [];
   const parts=t.split(/\s*;\s*|,\s+|\s+/).filter(Boolean),out=[];
@@ -2690,22 +2703,32 @@ function payParse(v){const t=String(v||'').replace(/[$\s]+/g,m=>m.includes(' ')|
 function seedLoan(){
   try{if(!S.lt1){const L=S.accounts.find(x=>x.type==='loan'&&/sunrise trail|300,?000/i.test(x.name));if(L){if(L.rate==null){L.rate=2.875;L.rateSrc='statement';L.rateAt=todayISO();}if(!(L.pay>0)) L.pay=1244.68;if(L.extra==null) L.extra=300;if(!(L.escrow>0)) L.escrow=941.93;S.lt1=1;save();}}}catch(e){}
 }
-function invIds(){const H=S.holdings||{},o=Object.keys(H).filter(i=>H[i]&&H[i].length&&(!i.startsWith('stmt:')||(a=>a&&!a.closed&&!isTwin(a))(S.accounts.find(x=>x.id===i.slice(5)))));S.accounts.forEach(a=>{if(a.type==='brokerage'&&a.sf&&!o.includes(a.sf)&&S.balSf&&S.balSf[a.sf]&&Math.abs(+S.balSf[a.sf].v||0)>=1) o.push(a.sf);});return o;}
+function invIds(){const H=S.holdings||{},R=new Set((S.sfRaw||[]).map(r=>r.id)),ok=i=>{if(i.startsWith('stmt:')){const a=S.accounts.find(x=>x.id===i.slice(5));return !!a&&!a.closed&&!isTwin(a);}const a=S.accounts.find(x=>x.sf===i);return a?!a.closed:R.has(i);},o=Object.keys(H).filter(i=>H[i]&&H[i].length&&ok(i));S.accounts.forEach(a=>{if(a.type==='brokerage'&&a.sf&&!a.closed&&!o.includes(a.sf)&&S.balSf&&S.balSf[a.sf]&&Math.abs(+S.balSf[a.sf].v||0)>=1) o.push(a.sf);});return o;}
+// account order on the Investments card and the Invest tab: your own order (Invest → Reorder) if you set one;
+// otherwise largest first, with workplace plans (401(k), 403(b), 457) at the bottom
+const isPlanId=id=>{if(String(id).startsWith('stmt:')) return true;const a=acctByInv(id);if(a&&[...planPairs().values()].includes(a)) return true;return /\b(401|403|457)\s*\(/i.test((a&&a.name)||'');};
+function invSort(ids,val){
+  const def=ids.slice().sort((x,y)=>(isPlanId(x)-isPlanId(y))||(val(y)-val(x)));
+  const O=Array.isArray(S.invOrder)?S.invOrder.filter(i=>ids.includes(i)):[];if(!O.length) return def;
+  def.forEach(i=>{if(O.includes(i)) return;if(isPlanId(i)) O.push(i);else{const k=O.findIndex(isPlanId);if(k<0) O.push(i);else O.splice(k,0,i);}});
+  return O;
+}
+const ivShort=n=>String(n||'').replace(/\s*\((?![kab]\))[^)]*\)/gi,'').trim()||String(n||'');
 function cashByAcct(){const H=S.holdings||{},L=[];let tot=0;invIds().forEach(id=>{const hs=H[id]||[];const b=S.balSf&&S.balSf[id];let pos=0,c=0;hs.forEach(h=>{pos+=h.value||0;if(isCashPos(h)) c+=h.value||0;});const extra=b&&b.v!=null?Math.max(0,b.v-pos):0,v=c+(extra>=1?extra:0),all=b&&b.v!=null?b.v:pos;if(v>=0.5){L.push({id,name:ivNm(id),v,all});tot+=v;}});L.sort((a,b)=>b.v-a.v);const by={};L.forEach(x=>by[x.id]=x.v);return {tot,L,by};}
 function invWidgetHTML(ym){
   if(pastYM(ym)) return invPastHTML(ym);
   if(!hasInv()&&stmtOnly(['brokerage']).length) return invPastHTML(todayISO().slice(0,7),true);
   if(!hasInv()) return '<section class="card"><h2>Investments</h2><p class="mute" style="margin:0">Positions load after your next bank sync.</p></section>';
   const H=S.holdings||{},ids=invIds();
-  const nm=id=>{const a=acctByInv(id),r=(S.sfRaw||[]).find(x=>x.id===id);return a?a.name:(r?String(r.name||'').replace(/\s*\(\d{4}\)\s*$/,''):id);};
+  const nm=id=>{const a=acctByInv(id),r=(S.sfRaw||[]).find(x=>x.id===id);return a?a.name:(r?String(r.name||'').replace(/\s*\(\d{4}\)\s*$/,''):'Other account');};
   let tot=0,inPos=0,gv=0,gc=0;const R=[],mv=[];
   ids.forEach(id=>{const b=S.balSf&&S.balSf[id];let p=0,av=0,ac=0;(H[id]||[]).forEach(h=>{p+=h.value||0;if(h.value!=null&&h.cost>0&&!fixedInc(h)){av+=h.value;ac+=h.cost;mv.push({k:h.sym||h.desc||'Position',d:h.value-h.cost,p:(h.value-h.cost)/h.cost*100});}});gv+=av;gc+=ac;inPos+=p;const v=b?b.v:p;tot+=v;R.push({id,at:b&&b.at,name:nm(id),v,gl:ac>0?{d:av-ac,p:(av-ac)/ac*100}:null});});
-  R.sort((a,b)=>b.v-a.v);const gl=gv-gc,CB=cashByAcct(),cash=CB.tot,mx=Math.max(1,...R.map(r=>r.v));
+  {const O=invSort(R.map(r=>r.id),id=>(R.find(r=>r.id===id)||{}).v||0);R.sort((x,y)=>O.indexOf(x.id)-O.indexOf(y.id));}const gl=gv-gc,CB=cashByAcct(),cash=CB.tot,mx=Math.max(1,...R.map(r=>r.v));
   const sg=d=>(d<0?'-':'+')+fmt0(Math.abs(d)).replace('-','');
   const tiles=stiles([{k:'Total',v:fmtT(tot),s:R.length+' account'+(R.length===1?'':'s'),c:'#6366f1'},
     gc>0?{k:'Return',v:sg(gl),s:pf(gl/gc*100),c:gl<0?'#ef4444':'#10b981'}:{k:'Return',v:'–',s:'no cost data',c:'#94a3b8'},
     {k:'Cash',v:fmtT(cash),s:cash>=1?'ready to invest':'fully invested',c:'#0ea5e9'}]);
-  const rows=R.map(r=>'<div class="ivr go" role="button" tabindex="0" data-act="invgo" data-id="'+esc(r.id)+'"><div class="ivn"><b title="'+esc(r.name)+'">'+esc(r.name.replace(/\s*\([^)]*\)/g,'').trim()||r.name)+'</b><span>'+fmt0(r.v)+'<i class="ivgo" aria-hidden="true">›</i></span></div><div class="ivm"><span class="ivbar"><i style="width:'+Math.max(3,r.v/mx*100).toFixed(1)+'%"></i></span>'+(r.gl?'<em class="'+(r.gl.d<0?'neg':'pos')+'">'+sg(r.gl.d)+' · '+pf(r.gl.p)+'</em>':'<em>&nbsp;</em>')+'</div>'+(CB.by[r.id]?'<div class="ivk">'+fmt0(CB.by[r.id])+' cash ready</div>':'')+'</div>').join('');
+  const rows='<div class="ivl2">'+R.map(r=>{const c=CB.by[r.id]||0;return '<div class="ivr2 go" role="button" tabindex="0" data-act="invgo" data-id="'+esc(r.id)+'"><div class="ivr2a"><b title="'+esc(r.name)+'">'+esc(ivShort(r.name))+'</b><span>'+fmt0(r.v)+'<i class="ivgo" aria-hidden="true">›</i></span></div>'+(r.gl||c>=1?'<div class="ivr2b">'+(r.gl?'<em class="'+(r.gl.d<0?'neg':'pos')+'">'+sg(r.gl.d)+' · '+pf(r.gl.p)+'</em>':'<em></em>')+(c>=1?'<span>'+fmt0(c)+' cash ready</span>':'')+'</div>':'')+'</div>';}).join('')+'</div>';
   mv.sort((a,b)=>b.p-a.p);const best=mv[0],worst=mv.length>1?mv[mv.length-1]:null;
   const chip=(l,x,c)=>'<span class="ivc" style="--c:'+c+'"><small>'+l+'</small><b>'+esc(x.k)+'</b><em>'+pf(x.p)+'</em></span>';
   const at=Math.max(0,...R.map(r=>+r.at||0)),ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':agoTxt(ms);};
@@ -2725,12 +2748,12 @@ function invPastHTML(ym,cur){
   const L=invIds().map(id=>({id,a:acctByInv(id),r:(S.sfRaw||[]).find(x=>x.id===id)})).map(o=>({id:o.id,name:o.a?o.a.name:String((o.r||{}).name||o.id).replace(/\s*\(\d{4}\)\s*$/,''),P:balSeries([o.id])}))
     .concat(stmtOnly(['brokerage']).filter(k=>!(S.holdings||{})['stmt:'+k.slice(5)]).map(k=>{const a=S.accounts.find(x=>x.id===k.slice(5));return {id:k,name:a.name,P:balSeries([k])};}));
   const lastD=L.reduce((m,o)=>o.P.length&&o.P[o.P.length-1][0]>m?o.P[o.P.length-1][0]:m,''),p0=cur&&lastD?ymEnd(addMonths(lastD.slice(0,7),-1)):prev;
-  const R=L.map(o=>({id:o.id,name:o.name,v:valAt(o.P,end),v0:valAt(o.P,p0)})).filter(r=>r.v!=null).sort((a,b)=>b.v-a.v);
+  const R=L.map(o=>({id:o.id,name:o.name,v:valAt(o.P,end),v0:valAt(o.P,p0)})).filter(r=>r.v!=null);{const O=invSort(R.map(r=>r.id),id=>(R.find(r=>r.id===id)||{}).v||0);R.sort((x,y)=>O.indexOf(x.id)-O.indexOf(y.id));}
   if(!R.length) return '<section class="card"><h2>Investments</h2><p class="mute" style="margin:0">No values for '+ymShort(ym)+'. Import that month\'s statements to see it.</p></section>';
   const tot=R.reduce((t,r)=>t+r.v,0),both=R.filter(r=>r.v0!=null),ch=both.reduce((t,r)=>t+r.v-r.v0,0),base=both.reduce((t,r)=>t+r.v0,0),mx=Math.max(1,...R.map(r=>r.v));
   const sg=d=>(d<0?'-':'+')+fmt0(Math.abs(d)).replace('-','');
   const tiles=stiles([{k:'Total',v:fmtT(tot),s:cur?wh:ymShort(ym),c:'#6366f1'},both.length?{k:'Change',v:(ch<0?'-':'+')+(Math.abs(ch)>=1e4?'$'+(Math.abs(ch)/1e3).toFixed(1)+'K':fmtT(Math.abs(ch))),s:base>0?pf(ch/base*100):(cur?'last month':'that month'),c:ch<0?'#ef4444':'#10b981'}:{k:'Change',v:'–',s:'no earlier month',c:'#94a3b8'},{k:'Accounts',v:String(R.length),s:'with a value',c:'#0ea5e9'}]);
-  const rows=R.map(r=>{const d=r.v0!=null?r.v-r.v0:null;return '<div class="ivr"><div class="ivn"><b title="'+esc(r.name)+'">'+esc(r.name.replace(/\s*\([^)]*\)/g,'').trim()||r.name)+'</b><span>'+fmt0(r.v)+'</span></div><div class="ivm"><span class="ivbar"><i style="width:'+Math.max(3,r.v/mx*100).toFixed(1)+'%"></i></span>'+(d!=null&&Math.abs(d)>=1?'<em class="'+(d<0?'neg':'pos')+'">'+sg(d)+(cur?' since last month':' this month')+'</em>':'<em>&nbsp;</em>')+'</div></div>';}).join('');
+  const rows='<div class="ivl2">'+R.map(r=>{const d=r.v0!=null?r.v-r.v0:null;return '<div class="ivr2"><div class="ivr2a"><b title="'+esc(r.name)+'">'+esc(ivShort(r.name))+'</b><span>'+fmt0(r.v)+'</span></div>'+(d!=null&&Math.abs(d)>=1?'<div class="ivr2b"><em class="'+(d<0?'neg':'pos')+'">'+sg(d)+(cur?' since last month':' this month')+'</em></div>':'')+'</div>';}).join('')+'</div>';
   return '<section class="card"><h2>Investments</h2>'+tiles+rows+'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub mxnote">'+(cur?'From your latest statements. Link the account for live positions.':'Values at the end of '+ymShort(ym)+', from your statements and bank history.')+'</p></details></section>';
 }
 // ---- market watch + AI crash alarm (Finnhub quotes; key stays on this device) ----
@@ -3678,6 +3701,27 @@ function widgetsHTML(H,anim){
   });
 }
 
+// drag to reorder investment accounts (Invest → Reorder). Only the ⠿ grip drags, so scrolling never moves an account.
+{let D=null,raf=0;
+  const keep=()=>{const L=document.querySelector('.ivlist');if(!L) return;S.invOrder=[...L.children].map(c=>c.dataset.iv).filter(Boolean);save();};
+  const place=()=>{const w=D.w,par=w.parentNode;w.style.transform='none';
+    for(const t of par.children){if(t===w) continue;const r=t.getBoundingClientRect();if(D.y<r.top||D.y>r.bottom) continue;par.insertBefore(w,D.y<r.top+r.height/2?t:t.nextSibling);break;}
+    const r=w.getBoundingClientRect();w.style.transform='translateY('+(D.y-D.gy-r.top)+'px)';};
+  const scroll=()=>{if(!D) return;const h=innerHeight,z=Math.max(110,h*.18);let v=0;
+    if(D.y<z) v=-Math.max(4,Math.ceil(18*Math.min(1,(z-D.y)/z)));else if(D.y>h-z) v=Math.max(4,Math.ceil(18*Math.min(1,(D.y-(h-z))/z)));
+    if(v){const b=scrollY;scrollBy({top:v,behavior:'instant'});if(scrollY!==b) place();}raf=requestAnimationFrame(scroll);};
+  document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('.ivgrip');if(!g||(e.pointerType==='mouse'&&e.button!==0)) return;
+    e.preventDefault();const w=g.closest('[data-iv]'),r=w.getBoundingClientRect();D={w,pid:e.pointerId,gy:e.clientY-r.top,y:e.clientY};
+    w.classList.add('dragging');try{g.setPointerCapture(e.pointerId);}catch(_){}place();raf=requestAnimationFrame(scroll);});
+  document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.pid) return;D.y=e.clientY;place();});
+  const end=e=>{if(!D||e.pointerId!==D.pid) return;cancelAnimationFrame(raf);D.w.style.transform='';D.w.classList.remove('dragging');D=null;keep();};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+  document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('.ivgrip');if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown')) return;
+    e.preventDefault();const w=g.closest('[data-iv]'),p=w.parentNode;
+    if(e.key==='ArrowUp'&&w.previousElementSibling) p.insertBefore(w,w.previousElementSibling);else if(e.key==='ArrowDown'&&w.nextElementSibling) p.insertBefore(w.nextElementSibling,w);
+    keep();g.focus();});
+}
+
 // short, one-line wording: "today 2:43 AM", "yesterday 11:24 PM", "Nov 5, 2:43 AM"
 function syncWhen(ms){
   const d=new Date(ms),tm=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),t0=new Date();t0.setHours(0,0,0,0);
@@ -3702,7 +3746,7 @@ function viewDash(){
   if(UI.pdf&&UI.pdf.sync&&!UI.pdf.busy){const nn=(UI.pdf.items||[]).filter(it=>it.choice==='new'&&(it.fresh||[]).length).length;h+='<div class="banner row"><span><b>'+(nn>1?nn+' new accounts':'New account')+' found.</b> Review to finish the sync.</span><span class="spacer"></span><button class="btn small" data-act="goimport">Review</button></div>';}
   // announcements: sit with the sync banner and can be dismissed (each comes back if its situation changes)
   {const DS=dismissed(),day=Math.floor(Date.now()/864e5),wk=Math.floor(Date.now()/(7*864e5)),HH=sfHealth(),nn=HH.bad+HH.general.length;
-   const TD=[],bn=(id,sig,txt,act,lbl)=>{if(DS[id]!==sig) TD.push([id,sig,txt,act,lbl]);return '';},bn1=(id,sig,txt,act,lbl)=>'<div class="banner row"><span>'+txt+'</span><span class="spacer"></span><button class="btn small" data-act="'+act+'">'+lbl+'</button><button type="button" class="bx" data-act="bndis" data-id="'+esc(id)+'" data-sig="'+esc(sig)+'" aria-label="Dismiss" title="Dismiss (or swipe the banner away)">×</button></div>';
+   const TD=[],bn=(id,sig,txt,act,lbl)=>{if(!disHidden(id)) TD.push([id,sig,txt,act,lbl]);return '';},bn1=(id,sig,txt,act,lbl)=>'<div class="banner row"><span>'+txt+'</span><span class="spacer"></span><button class="btn small" data-act="'+act+'">'+lbl+'</button><button type="button" class="bx" data-act="bndis" data-id="'+esc(id)+'" data-sig="'+esc(sig)+'" aria-label="Dismiss" title="Dismiss (or swipe the banner away)">×</button></div>';
    if(nn) h+=bn('bank',nn+'|'+HH.bad+'|'+day,(HH.bad?(()=>{const nb=new Set(HH.issues.filter(i=>!i.gen).map(i=>i.bank)).size||1;return HH.bad===1?'1 bank account needs attention':nb+' bank'+(nb===1?'':'s')+' ('+HH.bad+' accounts) need attention';})():'Bank connection needs attention'),'goaccts','Details');
    {const cs=cdList().filter(x=>x.days<=14);if(cs.length) h+=bn('cd',cs.map(x=>x.issuer+x.mat).join(',')+'|'+day,cs.length===1?esc(cs[0].issuer)+' CD '+(cs[0].days<0?'has matured':cs[0].days===0?'matures today':'matures in '+cs[0].days+' day'+(cs[0].days===1?'':'s')):cs.length+' CDs mature within 14 days','gocds','View');}
    if(uncat) h+=bn('uncat',String(uncat),uncat+' to categorize','gouncat','Review');
@@ -3745,9 +3789,9 @@ function viewDash(){
 function notesList(){
   if(!S.accounts.length) return [];
   const DS=dismissed(),day=Math.floor(Date.now()/864e5),wk=Math.floor(Date.now()/(7*864e5)),out=[];
-  const add=(id,sig,lvl,txt,act,lbl)=>{if(DS[id]!==sig) out.push({id,sig,lvl,txt,act,lbl});};
+  const add=(id,sig,lvl,txt,act,lbl,n)=>{if(!disHidden(id,n)) out.push({id,sig,lvl,txt,act,lbl,n});};
   try{const HH=sfHealth(),nn=HH.bad+HH.general.length;
-    if(nn) add('bank',nn+'|'+HH.bad+'|'+day,'bad',HH.bad?(()=>{const nb=new Set(HH.issues.filter(i=>!i.gen).map(i=>i.bank)).size||1;return HH.bad===1?'1 bank account needs attention':nb+' bank'+(nb===1?'':'s')+' ('+HH.bad+' accounts) need attention';})():'Bank connection needs attention','goaccts','Details');}catch(e){}
+    if(nn) add('bank',nn+'|'+HH.bad+'|'+day,'bad',HH.bad?(()=>{const nb=new Set(HH.issues.filter(i=>!i.gen).map(i=>i.bank)).size||1;return HH.bad===1?'1 bank account needs attention':nb+' bank'+(nb===1?'':'s')+' ('+HH.bad+' accounts) need attention';})():'Bank connection needs attention','goaccts','Details',nn);}catch(e){}
   try{const cs=cdList().filter(x=>x.days<=14);if(cs.length) add('cd',cs.map(x=>x.issuer+x.mat).join(',')+'|'+day,'warn',cs.length===1?esc(cs[0].issuer)+' CD '+(cs[0].days<0?'has matured':cs[0].days===0?'matures today':'matures in '+cs[0].days+' day'+(cs[0].days===1?'':'s')):cs.length+' CDs mature within 14 days','gocds','View');}catch(e){}
   const uncat=S.txns.filter(t=>t.cat==='Uncategorized').length;if(uncat) add('uncat',String(uncat),'info',uncat+' transaction'+(uncat===1?'':'s')+' to categorize','gouncat','Review');
   try{if(gdUsable()){const g=gdCfg();if(g.folder&&!gdTok()&&Date.now()-(g.last||0)>12*36e5) add('gdrive',String(day),'info','Check Google Drive for new statements','gdsync','Check');}}catch(e){}
@@ -3771,7 +3815,7 @@ function notesPaint(){
   // open right under the ! button
   if(UI.notesOpen){const r=b.getBoundingClientRect();pop.style.top=Math.round(r.bottom+8)+'px';const vw=document.documentElement.clientWidth,pw=Math.min(380,vw-24);pop.style.right=Math.max(12,Math.min(Math.round(vw-r.right-8),vw-pw-12))+'px';}
   if(UI.notesOpen){const ph='<div class="nph"><b>Messages</b><button type="button" class="npx" data-act="notes" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
-    +L.map(x=>'<div class="npi '+x.lvl+'"><span class="npd" aria-hidden="true"></span><span class="npt">'+x.txt+'</span><button type="button" class="btn small" data-act="notego" data-a="'+x.act+'">'+x.lbl+'</button><button type="button" class="npx" data-act="bndis" data-id="'+esc(x.id)+'" data-sig="'+esc(x.sig)+'" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>').join('');
+    +L.map(x=>'<div class="npi '+x.lvl+'"><span class="npd" aria-hidden="true"></span><span class="npt">'+x.txt+'</span><button type="button" class="btn small" data-act="notego" data-a="'+x.act+'">'+x.lbl+'</button><button type="button" class="npx" data-act="bndis" data-id="'+esc(x.id)+'" data-sig="'+esc(x.sig)+'" data-n="'+(x.n||0)+'" aria-label="Dismiss" title="Dismiss until tomorrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>').join('');
     if(pop._h!==ph){pop.innerHTML=ph;pop._h=ph;}}
 }
 document.addEventListener('click',e=>{if(!UI.notesOpen) return;if(e.target.closest('#notePop,#noteBtn')) return;UI.notesOpen=false;notesPaint();});
@@ -4223,7 +4267,7 @@ function sfCardHTML(){
   if(!SF.access) return hd+'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Pulls new transactions straight from your banks with SimpleFIN. <a href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Create a setup token</a>, then paste it here.</p></details><div class="row"><input type="text" id="sfToken" placeholder="Paste setup token" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" data-act="sfconnect">Connect</button></div><p class="sub" style="margin:10px 0 0">The access link stays in this browser and is never exported.</p></section>';
   return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Connected'+(SF.last?' · synced '+new Date(SF.last*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</p><div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.86.2';
+const APP_VERSION='1.87.0';
 {const v=document.getElementById('ver');if(v)v.textContent='v'+APP_VERSION;}
 function rawCardHTML(){
   const R=S.sfRaw;if(!R||!R.length)return '';
@@ -4255,7 +4299,11 @@ function acctTags(x,l4){
   return '<span class="atags">'+ids.map(i=>'<span class="at">'+esc(l4(i)||'acct')+(one?'':'<b>'+fmt0(x.by[i])+'</b>')+'</span>').join('')+'</span>';
 }
 // dismissed banners live in memory only: they come back on every app load and every sync
-const dismissed=()=>UI._dis||{};
+// dismissed messages stay hidden until tomorrow (your calendar day, not 24 hours), also after a sync or reopening the app.
+// A bank message comes back the same day only if more accounts need attention than when you dismissed it.
+const disLoad=()=>{try{const o=JSON.parse(localStorage.getItem('hb-dis')||'{}');return o&&typeof o==='object'?o:{};}catch(e){return {};}};
+const dismissed=()=>Object.assign(disLoad(),UI._dis||{});
+const disHidden=(id,n)=>{const r=dismissed()[id];return !!r&&typeof r==='object'&&r.d===todayISO()&&(n==null||(+r.n||0)>=n);};
 const posMode=()=>{if(UI._pm)return UI._pm;try{return localStorage.getItem('hb-posmode')==='acct'?'acct':'asset';}catch(e){return 'asset';}};
 // CDs and bonds carry their terms in the name: "BANK OF AMERICA NA CD 3.95000% 03/31/2027"
 function fixedInc(h){
@@ -4287,13 +4335,13 @@ const ivSwitchWrap=(html,sw)=>sw+html;
 function viewInvest0(){
   const H=S.holdings||{},ids=invIds();
   if(!ids.length)return '<section class="card"><p class="mute" style="margin:0">No positions loaded yet. Your investment accounts are linked, so press Sync and the positions will appear here.</p>'+(SF.access?'<p style="margin:12px 0 0"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button></p>':'')+'</section>';
-  const info=id=>{const a=acctByInv(id),r=(S.sfRaw||[]).find(x=>x.id===id),b=S.balSf&&S.balSf[id];return {name:a?a.name:(r?String(r.name||'').replace(/\s*\(\d{4}\)\s*$/,''):id),org:(r&&r.org&&(r.org.name||r.org.domain))||(a&&a.inst)||'',bal:b?b.v:(r&&hnum(r.balance))};};
-  const rows=ids.map(id=>{const L=(H[id]||[]).slice().sort((x,y)=>(y.value||0)-(x.value||0)),inf=info(id),pos=L.reduce((t,h)=>t+(h.value||0),0);let gv=0,gc=0,gn=0;L.forEach(h=>{if(h.value!=null&&h.cost!=null&&!fixedInc(h)){gv+=h.value;gc+=h.cost;gn++;}});return {id,L,inf,pos,gl:gc>0?{d:gv-gc,p:(gv-gc)/gc*100,n:gn}:null};}).sort((x,y)=>(y.inf.bal||y.pos)-(x.inf.bal||x.pos));
+  const info=id=>{const a=acctByInv(id),r=(S.sfRaw||[]).find(x=>x.id===id),b=S.balSf&&S.balSf[id];return {name:a?a.name:(r?String(r.name||'').replace(/\s*\(\d{4}\)\s*$/,''):'Other account'),org:(r&&r.org&&(r.org.name||r.org.domain))||(a&&a.inst)||'',bal:b?b.v:(r&&hnum(r.balance))};};
+  const rows=ids.map(id=>{const L=(H[id]||[]).slice().sort((x,y)=>(y.value||0)-(x.value||0)),inf=info(id),pos=L.reduce((t,h)=>t+(h.value||0),0);let gv=0,gc=0,gn=0;L.forEach(h=>{if(h.value!=null&&h.cost!=null&&!fixedInc(h)){gv+=h.value;gc+=h.cost;gn++;}});return {id,L,inf,pos,gl:gc>0?{d:gv-gc,p:(gv-gc)/gc*100,n:gn}:null};});{const O=invSort(rows.map(r=>r.id),id=>{const r=rows.find(q=>q.id===id);return r.inf.bal!=null?r.inf.bal:r.pos;});rows.sort((x,y)=>O.indexOf(x.id)-O.indexOf(y.id));}
   const tot=rows.reduce((t,r)=>t+(r.inf.bal!=null?r.inf.bal:r.pos),0),inPos=rows.reduce((t,r)=>t+r.pos,0);
   let gv=0,gc=0,fiInt=0,fiN=0;rows.forEach(r=>r.L.forEach(h=>{const f=fixedInc(h);if(h.value!=null&&h.cost!=null&&!f){gv+=h.value;gc+=h.cost;}if(f&&h.value>0){fiInt+=h.value*f.rate/100;fiN++;}}));
   const gl=gv-gc;
   const CB=cashByAcct();
-  const RDY=CB.tot>=1?'<section class="card rdy"><h2 style="margin:0"><span class="rdyv">'+fmt0(CB.tot)+'</span> ready to invest</h2><details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:4px 0 8px">Uninvested cash (like SPAXX). CDs not included.</p></details>'+CB.L.map(x=>'<div class="ivr go" role="button" tabindex="0" data-act="invgo" data-id="'+esc(x.id)+'"><div class="ivn"><b>'+esc(x.name.replace(/\s*\([^)]*\)/g,'').trim()||x.name)+'</b><span>'+fmt(x.v)+'<i class="ivgo" aria-hidden="true">›</i></span></div><div class="ivm"><span class="ivbar"><i style="width:'+Math.max(3,x.v/CB.L[0].v*100).toFixed(1)+'%"></i></span><em>'+(x.all>0&&x.v/x.all>=.01?Math.round(x.v/x.all*100)+'% of account':'&nbsp;')+'</em></div></div>').join('')+'</section>':'';
+  const RDY=CB.tot>=1?'<section class="card rdy"><h2 style="margin:0"><span class="rdyv">'+fmt0(CB.tot)+'</span> ready to invest</h2><details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:4px 0 8px">Uninvested cash (like SPAXX). CDs not included.</p></details>'+CB.L.map(x=>'<div class="ivr go" role="button" tabindex="0" data-act="invgo" data-id="'+esc(x.id)+'"><div class="ivn"><b>'+esc(x.name.replace(/\s*\((?![kab]\))[^)]*\)/gi,'').trim()||x.name)+'</b><span>'+fmt(x.v)+'<i class="ivgo" aria-hidden="true">›</i></span></div><div class="ivm"><span class="ivbar"><i style="width:'+Math.max(3,x.v/CB.L[0].v*100).toFixed(1)+'%"></i></span><em>'+(x.all>0&&x.v/x.all>=.01?Math.round(x.v/x.all*100)+'% of account':'&nbsp;')+'</em></div></div>').join('')+'</section>':'';
   const st=(l,v,c)=>'<div><small>'+l+'</small><b'+(c?' class="'+c+'"':'')+'>'+v+'</b></div>';
   let h='<section class="card"><div class="ivtop"><span class="sub">Total value</span>'+(S.holdingsAt?(()=>{const H=S.holdings||{},ats=Object.keys(H).filter(i=>H[i]&&H[i].length&&!i.startsWith('stmt:')).map(i=>S.balSf&&S.balSf[i]&&S.balSf[i].at).filter(Boolean),asOf=ats.length?Math.min(...ats):null,f=(t,w)=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});return '<span class="ivas" title="Prices from '+(asOf?f(asOf):'')+' · synced '+f(S.holdingsAt)+'">'+(asOf?'Prices '+f(asOf):'Synced '+f(S.holdingsAt))+'</span>';})():'')+'</div><div class="invtot">'+fmt0(tot)+'</div><div class="ivst">'+st('In positions',fmt0(Math.max(0,Math.round(tot)-Math.round(CB.tot))))+(CB.tot>=1?st('Ready to invest',fmt0(CB.tot),'rdyc'):'')+(gc>0?st('Gain / loss',(gl<0?'-':'+')+fmt0(Math.abs(gl)).replace('-','')+' ('+pf(gl/gc*100)+')',gl<0?'neg':'pos'):'')+(fiN?st('CD &amp; bond interest','≈'+fmt0(fiInt)+'/yr'):'')+'</div>'+'</section>';
   h=h.replace(/<\/section>$/,invMixBar()+'<div class="agnw chp"><span class="agnwl">Value over time</span>'+histChart(invSeries(),{id:'iv',label:'Investments',flows:invFlows(),empty:'Your investments chart starts building now. It appears after syncs on two different days.'})+'</div></section>');
@@ -4308,13 +4356,13 @@ function viewInvest0(){
   const PS=FOLD.get('hb-possort')||'value',gOf=x=>(x.value!=null&&x.cost>0&&!fixedInc(x))?x.value-x.cost:null,pOf=x=>{const g=gOf(x);return g==null?null:g/x.cost;};
   const cmp={value:(a,b)=>(b.value||0)-(a.value||0),gain:(a,b)=>(gOf(b)??-Infinity)-(gOf(a)??-Infinity),pct:(a,b)=>(pOf(b)??-Infinity)-(pOf(a)??-Infinity),loss:(a,b)=>(gOf(a)??Infinity)-(gOf(b)??Infinity),name:(a,b)=>String(a.sym||a.desc||'').localeCompare(String(b.sym||b.desc||''))}[PS]||null;
   const PSL={value:['Value','largest first'],gain:['$ gained','biggest gain first'],pct:['% gained','best return first'],loss:['Biggest losers','biggest loss first'],name:['Name','A to Z']};
-  h+='<div class="sech"><div class="secht"><h2>Your accounts</h2></div><label class="sechc"><span>Sort by</span><select id="posSort" data-chg="possort">'+Object.keys(PSL).map(v=>'<option value="'+v+'"'+(PS===v?' selected':'')+'>'+PSL[v][0]+'</option>').join('')+'</select></label></div>';
+  h+='<div class="sech"><div class="secht"><h2>Your accounts</h2></div>'+(rows.length>1?'<button type="button" class="btn small'+(UI.ivEdit?'':' ghost')+' ivedb" data-act="ivedit" aria-pressed="'+!!UI.ivEdit+'">'+(UI.ivEdit?'Done':'Reorder')+'</button>':'')+(UI.ivEdit?'</div><div class="ivedh"><span class="sub">Drag ⠿ to move an account. The Overview card uses the same order.</span>'+(Array.isArray(S.invOrder)&&S.invOrder.length?'<button type="button" class="btn small ghost" data-act="ivreset">Reset order</button>':'')+'</div>':'<label class="sechc"><span>Sort by</span><select id="posSort" data-chg="possort">'+Object.keys(PSL).map(v=>'<option value="'+v+'"'+(PS===v?' selected':'')+'>'+PSL[v][0]+'</option>').join('')+'</select></label></div>')+'<div class="ivlist'+(UI.ivEdit?' ived':'')+'">';
   rows.forEach(r=>{
     if(cmp) r.L=r.L.slice().sort(cmp);
     const cash=(r.inf.bal!=null?r.inf.bal:r.pos)-r.pos;
-    const open=OPEN.includes(r.id);
+    const open=!UI.ivEdit&&OPEN.includes(r.id);
     const SDo=(()=>{try{return secData(insLoad(),r.id);}catch(e){return {L:[]};}})();
-    h+='<section class="card" id="iv-'+esc(r.id)+'"><button type="button" class="ivh" data-act="invtoggle" data-id="'+esc(r.id)+'" aria-expanded="'+open+'"><i class="chv2">›</i><h2>'+esc(r.inf.name)+'</h2><span class="spacer"></span><b class="invv">'+fmt0(r.inf.bal!=null?r.inf.bal:r.pos)+'</b></button><div class="sub" style="margin:2px 0 6px 24px">'+esc(r.inf.org)+(r.inf.org?' · ':'')+r.L.length+' position'+(r.L.length===1?'':'s')+'</div>'+(r.gl||CB.by[r.id]?'<div class="glr">'+(r.gl?'<span class="'+(r.gl.d<0?'neg':'pos')+'">'+(r.gl.d<0?'-':'+')+fmt0(Math.abs(r.gl.d)).replace('-','')+' ('+pf(r.gl.p)+')</span> gain/loss':'')+(r.gl&&CB.by[r.id]?' · ':'')+(CB.by[r.id]?'<b class="rdyc">'+fmt0(CB.by[r.id])+' ready to invest</b>':'')+'</div>':'')
+    h+='<section class="card" id="iv-'+esc(r.id)+'" data-iv="'+esc(r.id)+'">'+(UI.ivEdit?'<button type="button" class="ivgrip" data-ivg="'+esc(r.id)+'" aria-label="Move '+esc(r.inf.name)+'. Drag, or use the arrow keys.">⠿</button>':'')+'<button type="button" class="ivh" data-act="invtoggle" data-id="'+esc(r.id)+'" aria-expanded="'+open+'"><i class="chv2">›</i><h2>'+esc(r.inf.name)+'</h2><span class="spacer"></span><b class="invv">'+fmt0(r.inf.bal!=null?r.inf.bal:r.pos)+'</b></button><div class="sub" style="margin:2px 0 6px 24px">'+esc(r.inf.org)+(r.inf.org?' · ':'')+r.L.length+' position'+(r.L.length===1?'':'s')+'</div>'+(r.gl||CB.by[r.id]?'<div class="glr">'+(r.gl?'<span class="'+(r.gl.d<0?'neg':'pos')+'">'+(r.gl.d<0?'-':'+')+fmt0(Math.abs(r.gl.d)).replace('-','')+' ('+pf(r.gl.p)+')</span> gain/loss':'')+(r.gl&&CB.by[r.id]?' · ':'')+(CB.by[r.id]?'<b class="rdyc">'+fmt0(CB.by[r.id])+' ready to invest</b>':'')+'</div>':'')
      +(()=>{
        // one spot, two views: balance over time or what it holds (switch with the tabs)
        const pie=acctSecPie(r.id),vw=(UI.ivVw||{})[r.id]==='pie'&&pie?'pie':'bal';
@@ -4328,6 +4376,7 @@ function viewInvest0(){
      +(r.L.length>8?moreBtn('ivall',r.L.length-8,(UI.ivAll||{})[r.id],' data-id="'+esc(r.id)+'"'):'')
      +(Math.abs(cash)>=1?'<div class="ip"><div class="l"><b>Cash &amp; other</b><span>Not in a position</span></div><div class="r"><b>'+fmt(cash)+'</b><span>&nbsp;</span></div></div>':'')+'</div></section>';
   });
+  h+='</div>';
   h+=insightsHTML();
   return h;
 }
@@ -4370,13 +4419,22 @@ const devGuess=()=>{const u=navigator.userAgent||'';return DEV_MODEL||(/iPhone/.
 const devName=()=>{let n='';try{n=localStorage.getItem('hb-device')||'';}catch(e){}return n||devGuess();};
 const fileSafe=x=>String(x).trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-').slice(0,40)||'device';
 const profileName=()=>'homebudget-profile-'+todayISO()+'_'+fileSafe(devName())+'.json';
+// files for Claude: Google Drive hands Claude at most 10 MB per file, so anything bigger is split into numbered parts
+// (part 1 of 3, 2 of 3...) that join back into the one file. Statement PDFs are left out; they are most of a profile's size.
+const PART_MAX=7.5e6;
+function splitParts(text,base,ext){if(text.length<=PART_MAX) return [{name:base+ext,text}];const n=Math.ceil(text.length/PART_MAX),out=[];for(let i=0;i<n;i++) out.push({name:base+'_part'+(i+1)+'of'+n+ext,text:text.slice(i*PART_MAX,(i+1)*PART_MAX)});return out;}
+async function saveParts(parts,type){
+  // one share sheet for all parts (straight to Drive) when the phone allows it; otherwise one download each
+  if(parts.length>1&&navigator.share&&navigator.canShare){try{const F=parts.map(p=>new File([p.text],p.name,{type}));if(navigator.canShare({files:F})){await navigator.share({files:F,title:'HomeBudget for Claude'});return true;}}catch(e){if(e&&e.name==='AbortError') return false;}}
+  let ok=true;for(const p of parts){ok=(await saveFile(p.name,p.text,type))&&ok;await new Promise(r=>setTimeout(r,450));}return ok;
+}
 async function profileText(){
   const files=[];
   const seen=new Set();for(const f of S.files){const k=f.blob||f.id;if(seen.has(k)) continue;seen.add(k);const b=await blobGet(k);if(b) files.push({id:k,b64:await blobToB64(b)});}
   return JSON.stringify({version:2,app:APP_VERSION,theme:themeMode(),state:S,files});
 }
 function profileCardHTML(){
-  return '<section class="card" id="s-data"><h2>Backup &amp; help</h2><details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Your data stays in this browser. Export a profile to back it up or move it to another device. Your bank link is not included.</p></details><div class="bkgrid'+(navigator.share?'':' one')+'"><button class="btn" data-act="backup">Export profile</button>'+(navigator.share?'<button class="btn" data-act="sharebackup">Share backup</button>':'')+'<span class="btn ghost pick" style="margin:0">Import profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import profile"></span><button class="btn ghost" data-act="exportcsv">Export CSV</button></div>'
+  return '<section class="card" id="s-data"><h2>Backup &amp; help</h2><details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Your data stays in this browser. Export a profile to back it up or move it to another device. Your bank link is not included.</p></details><div class="bkgrid'+(navigator.share?'':' one')+'"><button class="btn" data-act="backup">Export profile</button>'+(navigator.share?'<button class="btn" data-act="sharebackup">Share backup</button>':'')+'<span class="btn ghost pick" style="margin:0">Import profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import profile"></span><button class="btn ghost" data-act="exportcsv">Export CSV</button><button class="btn ghost" data-act="claudeexp">Export for Claude</button></div><p class="sub" style="margin:6px 2px 0">Export for Claude: your data without the statement PDFs, split into parts under 10 MB so Claude can open each one.</p>'
    +'<label class="fld" style="margin:12px 0 4px">This device\'s name <span class="sub">(added to backup file names)</span><input type="text" id="devName" maxlength="40" data-chg="devname" value="'+esc(devName())+'" placeholder="e.g. Carlos phone"></label>'
    +'<label class="fld" style="margin:8px 0 4px">Theme <span class="sub">(also the button at the top right)</span><select data-chg="theme" aria-label="Theme">'+[['auto','Follow my device'],['light','Light'],['dark','Dark'],['schedule','Day / Night (by time)']].map(([k,l])=>'<option value="'+k+'"'+(themeMode()===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'
    +'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub">New device: import the profile, then add a new SimpleFIN token from the same login. It\'s a one-time copy. <b>Share backup</b> sends it to Drive, email or text. Keep it private: it has your financial data.</p></details>'+(S.files.length?'<p class="sub">Includes '+S.files.length+' saved statement'+(S.files.length===1?'':'s')+'.</p>':'')+(S.lastBackup?'<p class="sub">Last export: '+new Date(S.lastBackup).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</p>':'<p class="sub">Never exported.</p>')+'</section>';
@@ -4579,7 +4637,7 @@ function flowData(from,to){
     const [g,c,sb]=k.split('\u0001');spent+=v;gT[g]=(gT[g]||0)+v;cT[g+'\u0001'+c]=(cT[g+'\u0001'+c]||0)+v;
     if(catHasSub[c]){addN('sub:'+c+':'+(sb||''),sb||('Misc '+c),3);L.push({source:'cat:'+c,target:'sub:'+c+':'+(sb||''),value:v});}
   }
-  if(spent>income+0.005){addN('src:__gap','Savings & other',0);L.push({source:'src:__gap',target:'inc',value:r2(spent-income)});income=spent;}
+  if(spent>income+0.005){addN('src:__gap','Overspent',0);L.push({source:'src:__gap',target:'inc',value:r2(spent-income)});income=spent;}
   for(const g of Object.keys(gT)){addN('grp:'+g,g,2);L.push({source:'inc',target:'grp:'+g,value:r2(gT[g])});}
   for(const k of Object.keys(cT)){const [g,c]=k.split('\u0001');addN('cat:'+c,c,catHasSub[c]?3:3,'');L.push({source:'grp:'+g,target:'cat:'+c,value:r2(cT[k])});}
   // subcategory nodes sit one level further right than their category
@@ -4589,6 +4647,10 @@ function flowData(from,to){
 }
 // what you already chose for the same merchant: used when no rule matches
 let _LC=null;
+// pay from gig apps (DoorDash, Instacart, Amazon Flex, Fiverr...) landing in a bank account is income, even though an order
+// from the same app is spending. Card credits stay as refunds.
+const GIG_RE=/\b(door ?dash|dasher|instacart|maplebear|amazon ?flex|amzn ?flex|fiverr|shipt|spark ?driver|walmart ?spark|favor ?deliv|grubhub|uber|lyft|gopuff|roadie|payfare|veho)\b/i;
+const isGigPay=(desc,amount,A)=>amount>0&&GIG_RE.test(desc||'')&&!/\b(refund|return|reversal|credit adj)/i.test(desc||'')&&!(A&&['credit','brokerage','loan'].includes(A.type));
 function learnedCat(desc,amount){
   const now=Date.now();
   if(!_LC||now-_LC.t>2000||_LC.n!==S.txns.length){
@@ -4615,6 +4677,7 @@ function autoCat(desc,amount,acctId){
   if(P2P_RE.test(desc||'')&&!(S.rules||[]).some(r=>r.match&&normMatch(desc).includes(r.match))) return P2P_OWN.test(desc||'')?'Transfer':'Uncategorized';
   if(c==='Uncategorized'||(c==='Income'&&amount>0)){const l=learnedCat(desc,amount);if(l) c=l;}
   if(A&&A.type==='brokerage'&&isInc(c)) c='Investing';
+  if(isGigPay(desc,amount,A)&&!isInc(c)&&!['Transfer','Investing','Lending & paybacks'].includes(c)) c='Income';
   if(A&&A.type==='credit'&&c==='Income'&&amount>0&&!/pay ?yourself ?back/i.test(desc)&&!(S.rules||[]).some(r=>r.cat==='Income'&&normMatch(desc).includes(r.match))) c='Uncategorized'; // a credit on a card is a refund or cashback, not pay: let the user decide
   return c;
 }
@@ -5010,7 +5073,6 @@ function fuzzyPair(acct,rows,dupKeys,wantSf,only){
 }
 async function sfSync(){
   if(SF.busy||!SF.access) return;
-  UI._dis=null;
   SF.busy=true;UI.import=null;UI.pdf={busy:true,progress:'Asking SimpleFIN for new transactions…',items:[],sync:true};busyShow('Syncing','Checking your banks');render();
   try{
     const start=SF.last?SF.last-7*86400:Math.floor(Date.now()/1000)-44*86400;
@@ -5044,6 +5106,7 @@ async function sfSync(){
      for(const it of items){if(!it.sfId||!it.choice||it.choice==='new') continue;const a=S.accounts.find(x=>x.id===it.choice);
        if(!a||!a.sf||a.sf===it.sfId||here.has(String(a.sf))||S.accounts.some(x=>x.sf===it.sfId)) continue;
        const old=a.sf;a.sf=it.sfId;if(S.balHist&&S.balHist[old]){const nh=S.balHist[it.sfId]||[];S.balHist[it.sfId]=S.balHist[old].filter(x=>!nh.length||x[0]<nh[0][0]).concat(nh);}
+       if(S.holdings) delete S.holdings[old];if(S.balSf) delete S.balSf[old];
        if(S.sfMiss) delete S.sfMiss[old];dlog('simplefin','Account moved to a new bank feed',{account:a.name,from:old,to:it.sfId});save();}}
     UI.pdf={busy:false,items,sync:true,warn};recomputePdf();
     const nNew=items.reduce((n,it)=>n+(it.fresh||[]).length,0);
@@ -5125,6 +5188,8 @@ function applyCat(id,cat){
 const ACT={
   jmpback(){const j=UI.jump;UI.jump=null;UI.tab=j?j.tab:'dash';render();window.scrollTo(0,j?j.y:0);if(j&&j.f) setTimeout(()=>refocus(j.f),10);},
   tab(el){if(el.dataset.tab!==UI.tab){try{history.pushState({tab:el.dataset.tab},'');}catch(e){}}UI.jump=null;if(UI.filters.ids){delete UI.filters.ids;delete UI.filters.label;}if(el.dataset.tab==='txns'&&UI.tab!=='txns'&&(UI.filters.flow||UI.filters.day)){UI.filters.flow='';UI.filters.day='';UI.filters.cat='';}UI.tab=el.dataset.tab;render();window.scrollTo(0,0);},
+  ivedit(){UI.ivEdit=!UI.ivEdit;render();},
+  ivreset(){S.invOrder=null;save();render();toast('Order reset: largest first, 401(k)s last');},
   wedit(){UI.wedit=true;UI.goto='wtop';render();},
   wdone(){UI.wedit=false;UI.goto='wmain';render();},
   wreset(){dialog({msg:'Reset Overview to the default widgets, order and sizes?',ok:'Reset',bad:true,onOk:()=>{S.widgets=null;save();render();}});},
@@ -5272,7 +5337,7 @@ const ACT={
   ivmode(el){UI.iv=el.dataset.m;render();const b=document.querySelector('[data-act=ivmode][data-m="'+UI.iv+'"]');if(b)b.focus({preventScroll:true});},
   mpmode(el){UI._mpAnim=true;UI.mpm=el.dataset.m;try{localStorage.setItem('hb-mpm',UI.mpm);}catch(e){}render();const b=document.querySelector('[data-act=mpmode][data-m="'+UI.mpm+'"]');if(b)b.focus({preventScroll:true});},
   posmode(el){UI._posAnim=true;try{localStorage.setItem('hb-posmode',el.dataset.m);}catch(e){}UI.posAll=false;UI._pm=el.dataset.m;render();const b=document.querySelector('[data-act=posmode][data-m="'+el.dataset.m+'"]');if(b)b.focus({preventScroll:true});},
-  bndis(el){UI._dis=Object.assign({},dismissed(),{[el.dataset.id]:el.dataset.sig});render();},
+  bndis(el){const id=el.dataset.id,D=disLoad(),t=todayISO();D[id]={d:t,n:+el.dataset.n||0};for(const k of Object.keys(D)) if(!D[k]||D[k].d!==t) delete D[k];try{localStorage.setItem('hb-dis',JSON.stringify(D));}catch(e){}UI._dis=Object.assign({},UI._dis||{},{[id]:D[id]});render();},
   calday(el){UI.calDay=UI.calDay===el.dataset.d?null:el.dataset.d;render();},
   pdfskip(el){UI.pdf.items[+el.dataset.i].choice='';recomputePdf();render();toast('Skipped. Pick an account on it to bring it back.');},
   pdfflipgo(el){const it=UI.pdf.items[+el.dataset.i];it.flip=!it.flip;recomputePdf();render();},
@@ -5382,7 +5447,8 @@ const ACT={
   },
   sfsync(){sfSync();},
   themetoggle(){const o=['light','dark','schedule','auto'],c=themeMode(),n=o[(o.indexOf(c)+1)%o.length];setTheme(n);toast(({auto:'Theme: follows your device',light:'Theme: light',dark:'Theme: dark',schedule:'Theme: day (7 AM–7 PM) and night'})[n]);},
-  async dbgdl(){const r=await debugReport(),n='HomeBudget-debug-'+new Date().toISOString().slice(0,10)+'.json';const ok=await saveFile(n,JSON.stringify(r,null,1),'application/json');dlog('app','Debug log downloaded');toast(ok?'Debug log saved. Send it to Claude.':'Could not save the file.');},
+  async claudeexp(){busyShow('Preparing export','');let txt;try{txt=JSON.stringify({version:2,app:APP_VERSION,forClaude:true,exported:new Date().toISOString(),state:S,files:[]});}finally{busyHide();}const parts=splitParts(txt,'homebudget-claude-'+todayISO()+'_'+fileSafe(devName()),'.json');const ok=await saveParts(parts,'application/json');dlog('app','Export for Claude',{parts:parts.length,size:txt.length});toast(ok?(parts.length>1?parts.length+' parts saved. Send all of them to Claude.':'Saved. Send it to Claude.'):'Could not save the file.');},
+  async dbgdl(){const r=await debugReport(),parts=splitParts(JSON.stringify(r,null,1),'HomeBudget-debug-'+new Date().toISOString().slice(0,10),'.json');const ok=await saveParts(parts,'application/json');dlog('app','Debug log downloaded');toast(ok?'Debug log saved. Send it to Claude.':'Could not save the file.');},
   async dbgcopy(){const r=await debugReport();try{await navigator.clipboard.writeText(JSON.stringify(r,null,1));toast('Debug log copied');}catch(e){toast('Copy was blocked. Use Download instead.');}},
   dbgclear(){dialog({msg:'Clear the debug log?',ok:'Clear',bad:true,onOk:()=>{DL.buf=[];kvSet('debuglog',[]);dlog('app','Log cleared');render();}});},
   txedit(el){openTx(el.dataset.id);},
@@ -5505,7 +5571,7 @@ const CHG={
       const kinds={};(st.files||[]).forEach(m=>{kinds[m.blob||m.id]=m.kind;});
       for(const x of (o.version===2&&o.files?o.files:[])) await blobPut(x.id,b64ToBlob(x.b64,mimeOf(kinds[x.id])));
       SF.last=null;try{await kvDel('simplefin-last');}catch(e){}
-      SAVE_BLOCK=false;saveWarn(false);MY_AT=Math.max(MY_AT,otherAt());S=Object.assign(blank(),st);S.sfErrs=[];S.pendingTx=[];S.pendingAt=null;if(!Array.isArray(S.files))S.files=[];migrateBudgets(S);if(o.theme&&THEMES.some(t=>t[0]===o.theme))setTheme(o.theme);if((S.catV||0)<3){recatDefaults();recatMoves();S.catV=3;}if((S.catV||0)<4){recatInterest();S.catV=4;}S.wCds=0;addCdWidget();seedLoan();UI.month=null;UI.recheck=null;save();render();toast(SF.access?'Profile imported':'Profile imported. Next, connect SimpleFIN in Settings.');}});
+      SAVE_BLOCK=false;saveWarn(false);MY_AT=Math.max(MY_AT,otherAt());S=Object.assign(blank(),st);S.sfErrs=[];S.pendingTx=[];S.pendingAt=null;if(!Array.isArray(S.files))S.files=[];migrateBudgets(S);try{fixPlanAccounts();}catch(e){}if(o.theme&&THEMES.some(t=>t[0]===o.theme))setTheme(o.theme);if((S.catV||0)<3){recatDefaults();recatMoves();S.catV=3;}if((S.catV||0)<4){recatInterest();S.catV=4;}S.wCds=0;addCdWidget();seedLoan();UI.month=null;UI.recheck=null;save();render();toast(SF.access?'Profile imported':'Profile imported. Next, connect SimpleFIN in Settings.');}});
   }catch(e){toast("That doesn't look like a HomeBudget profile.");}});}
 };
 const lnNum=(el,cap)=>{const v=parseFloat(el.value);return isFinite(v)&&v>0?Math.min(cap,Math.round(v*100)/100):0;};
@@ -5544,7 +5610,7 @@ if(!S.wB1){S.wB1=1;const W=S.widgets;if(W&&Array.isArray(W.hidden)&&W.hidden.inc
   if(n){dlog('app','Travel renamed to Travel & Vacation',{n});save();}})();
 if(!S.karV){S.karV=1;let n=0;for(const t of S.txns){if(t.man||!/karaoke/i.test(t.desc||'')||t.cat!=='Subscriptions') continue;t.cat='Entertainment';n++;}if(n){dlog('app','Karaoke moved to Entertainment',{n});save();}}if((S.hsaV||0)<2){S.hsaV=2;let n=0;for(const r of S.rules||[]){if(r.cat==='Transfer'&&r.match&&'current year individual contribution'.includes(r.match)&&r.match.length>=6){r.cat='Investing';n++;}}for(const t of S.txns){if(t.man||!/\b(individual|employer|hsa) contrib/i.test(t.desc||'')||t.cat==='Investing') continue;if((S.rules||[]).some(r=>r.match&&r.cat!=='Investing'&&normMatch(t.desc).includes(r.match))) continue;t.cat='Investing';n++;}if(n){dlog('app','HSA contributions set to Investing',{n});save();}}if(!S.lendV){S.lendV=1;let n=0;for(const t of S.txns){if(t.man||!/capital one transfer/i.test(t.desc||'')||t.cat==='Lending & paybacks') continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;t.cat='Lending & paybacks';n++;}if(n){dlog('app','Capital One transfers set to Lending & paybacks',{n});save();}}
 if(!S.p2pV){S.p2pV=1;let n=0;for(const t of S.txns){if(t.man||!P2P_RE.test(t.desc||'')||!['Transfer','Other'].includes(t.cat)) continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;const c=P2P_OWN.test(t.desc)?'Transfer':'Uncategorized';if(c!==t.cat){t.cat=c;n++;}}if(n){dlog('app','Venmo/Zelle payments set to review',{n});save();setTimeout(()=>toast(n+' Venmo/Zelle payment'+(n===1?' needs':'s need')+' a category. Tap Review uncategorized in Settings.'),1500);}}
-try{if(fixPlanAccounts()){save();render();}}catch(e){}if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
+try{if(fixPlanAccounts()){save();render();}}catch(e){}if(!S.gigV){S.gigV=1;let n=0;for(const t of S.txns){if(t.man) continue;const A=S.accounts.find(a=>a.id===t.acct);if(isGigPay(t.desc,t.amount,A)&&!isInc(t.cat)&&!['Transfer','Investing','Lending & paybacks'].includes(t.cat)){t.cat='Income';delete t.sub;n++;}}if(n){UI.mdc={};dlog('app','Gig pay moved to Income',{n});save();render();}}if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
 
 // swipe a banner sideways to dismiss it (touch or mouse); a small x shows on hover for desktop
 (function(){
