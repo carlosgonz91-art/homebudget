@@ -484,6 +484,7 @@ td.ds{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .snav button{flex:none;font:inherit;font-size:13.5px;font-weight:650;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.snav button:hover{border-color:var(--brand);color:var(--brand)}
 #s-sync,#s-import,#acctcard,#s-rules,#s-look,#s-data,#s-help{scroll-margin-top:76px}
 .ivst{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:14px 16px;margin-top:6px}.ivst>div{min-width:0}.ivst small{display:block;color:var(--mute);font-size:12px;font-weight:650;letter-spacing:.02em;margin-bottom:2px}.ivst b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;display:block;overflow-wrap:anywhere}.ivnote{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--mute)}.rdyc{color:var(--good)}.rdyv{font-size:22px;font-weight:800;color:var(--good);font-variant-numeric:tabular-nums}.rdy .ivbar i{background:#10b981}.ivl2{margin-top:8px}.ivr2{padding:11px 6px;border-top:1px solid var(--line);border-radius:10px}.ivr2:first-child{border-top:0}.ivr2.go{cursor:pointer;transition:background .12s}.ivr2.go:hover{background:var(--soft)}.ivr2.go:focus-visible{outline:2px solid var(--brand)}.ivr2a{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.ivr2a b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.ivr2a span{font-weight:800;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap;flex:none}.ivr2b{display:flex;justify-content:space-between;gap:10px;margin-top:3px;font-size:12.5px;color:var(--mute)}.ivr2b em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.ivr2b span{color:var(--good);font-weight:700;white-space:nowrap}
+.gdsh{margin:0 0 12px}.gdsh label{display:block;font-size:12.5px;color:var(--mute);margin:0 0 4px}.gdshr{display:flex;gap:8px}.gdshr input{flex:1;min-width:0}
 .ivedb{align-self:center}.ivedh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:-4px 4px 10px}.ivlist.ived>section{position:relative;padding-left:58px}.ivgrip{position:absolute;left:12px;top:12px;width:38px;height:38px;border:0;border-radius:11px;background:var(--track);color:var(--mute);font-size:19px;line-height:1;cursor:grab;touch-action:none;display:grid;place-items:center}.ivgrip:focus-visible{outline:2px solid var(--brand)}.ivlist>section.dragging{position:relative;z-index:6;box-shadow:0 18px 40px -12px rgba(15,18,50,.4);cursor:grabbing}
 .ivk{font-size:12px;font-weight:700;color:var(--good);margin-top:3px}
 .invtot{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin:2px 0 8px;font-variant-numeric:tabular-nums}.invv{font-variant-numeric:tabular-nums;font-size:17px}
@@ -2080,12 +2081,37 @@ function pruneStaleInv(){
   let n=0;for(const o of [S.holdings||{},S.balSf||{}]) for(const k of Object.keys(o)) if(!keep(k)){delete o[k];n++;}
   return n;
 }
+// accounts made by an older version: a retirement plan typed as savings, or a bank account with vaults typed as Other.
+// Each account is fixed once (a.tyFix), so a type you set yourself afterwards is kept.
+const ORGWORDS=/^(bank|banks|investments?|card|credit|corp|corporation|inc|co|hsa|sachs|union|financial|services|servicing|na|fsb|group|trust|securities|brokerage|by|goldman|one)$/i;
+function fixAcctTypes(){
+  let n=0;const R=S.sfRaw||[],O=S.sfOrgOf||{};
+  const slug=id=>{const r=R.find(x=>x.id===id),org=(r&&r.org&&(r.org.name||r.org.domain))||O[id]||'',l4=((String((r&&r.name)||'')).match(/(\d{4})(?!.*\d)/)||[])[1]||'';return l4?(org||'sf').toLowerCase().replace(/[^a-z0-9]+/g,'')+':'+l4:'';};
+  for(const a of S.accounts){if(!a.sf||a.tyFix||a.closed) continue;let to=null;
+    if(['savings','other','checking'].includes(a.type)&&PLANRE.test(a.name||'')&&!/health savings|\bhsa\b/i.test(a.name||'')) to='brokerage';
+    else if(a.type==='other'&&a.ref){const g=R.filter(r=>slug(r.id)===a.ref).map(r=>sfType(((r.org&&r.org.name)||O[r.id]||'')+' '+r.name)).filter(t=>t!=='other');if(g.length) to=g.includes('savings')?'savings':g[0];}
+    if(to&&to!==a.type){dlog('app','Account type fixed',{name:a.name,from:a.type,to});a.type=to;n++;}a.tyFix=1;}
+  return n;
+}
+// "THE DEPOSITORY TRUST & CLEARING CORPORATION 401(K) SAVINGS PLAN" → "DTCC 401(k)", plus the owner when the bank login names one
+function planShortName(a){
+  const raw=String(a.name||'').replace(/\s*••\d{4}\s*$/,''),m=raw.match(/\b(401|403|457)\s*\(([A-Z])\)/i);if(!m) return null;
+  const k=planKey(raw).toUpperCase();if(!k) return null;
+  const org=String((S.sfOrgOf||{})[a.sf]||''),w=org.trim().split(/\s+/),last=w.length>2?w[w.length-1]:'',own=last&&/^[A-Z][a-z]+$/.test(last)&&!ORGWORDS.test(last)?last:'';
+  const l4=acctL4(a);return k+' '+m[1]+'('+m[2].toLowerCase()+')'+(own?' · '+own:'')+(l4?' ••'+l4:'');
+}
 function fixPlanAccounts(){
-  let n=pruneStaleInv();
+  let n=pruneStaleInv()+fixAcctTypes();
   planPairs().forEach((b,sid)=>{if(b.type!=='brokerage'){b.type='brokerage';n++;}
     // the feed's name is the plan's legal name in capitals; use the short name from the statement ("DTCC 401(k) · Carlos")
     const st=S.accounts.find(x=>x.id===sid);if(st&&/[A-Z]{4,}.*\b(401|403|457)\s*\([A-Z]\)/.test(b.name||'')){const l4=acctL4(b);b.name=st.name+(l4?' ••'+l4:'');n++;}
     S.txns.forEach(t=>{if(t.acct===b.id&&t.cat==='Income'&&!t.man&&t.amount>0){t.cat='Investing';n++;}});});
+  // plans with no statements on this phone: same treatment from the bank feed alone
+  const PB=[...planPairs().values()];
+  for(const a of S.accounts){if(a.sf&&!a.closed&&!PB.includes(a)&&a.type==='brokerage'&&PLANRE.test(a.name||'')) S.txns.forEach(t=>{if(t.acct===a.id&&t.cat==='Income'&&!t.man&&t.amount>0&&/\bcontribution\b/i.test(t.desc||'')){t.cat='Investing';n++;}});}
+  for(const a of S.accounts){if(!a.sf||a.closed||PB.includes(a)||!/[A-Z]{4,}.*\b(401|403|457)\s*\([A-Z]\)/.test(a.name||'')) continue;
+    const nm=planShortName(a);if(nm&&nm!==a.name){a.name=nm;n++;}
+    if(a.type==='brokerage') S.txns.forEach(t=>{if(t.acct===a.id&&t.cat==='Income'&&!t.man&&t.amount>0&&/\bcontribution\b/i.test(t.desc||'')){t.cat='Investing';n++;}});}
   if(n) UI.mdc={};return n;
 }
 function stmtTwins(a,sfId){
@@ -4246,15 +4272,21 @@ const gdJson=(url,body,method)=>gdReq(url,{method:method||'POST',headers:{'Conte
 // the app's own folder: next to your statements folder when Google allows it (otherwise in My Drive), shared with the same people
 async function gdLogsFolder(){
   const c=gdCfg();
-  if(c.logs&&c.logs.id){try{const j=await (await gdReq(GDF+'/'+c.logs.id+'?fields=id,name,trashed&supportsAllDrives=true')).json();if(!j.trashed) return Object.assign({},c.logs,{name:j.name});}catch(e){if(e.message==='auth') throw e;}}
+  const lc=x=>String(x||'').trim().toLowerCase();
+  let me='';try{me=lc(((await (await gdReq('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json()).user||{}).emailAddress);}catch(e){if(e.message==='auth') throw e;}
   let parent=null,people=[];
   if(c.folder&&c.folder.id){
-    try{const j=await (await gdReq(GDF+'/'+c.folder.id+'?fields=parents&supportsAllDrives=true')).json();parent=(j.parents||[])[0]||null;}catch(e){if(e.message==='auth') throw e;}
-    try{const j=await (await gdReq(GDF+'/'+c.folder.id+'/permissions?fields=permissions(type,role,emailAddress)&supportsAllDrives=true')).json();people=(j.permissions||[]).filter(x=>x.type==='user'&&x.role!=='owner'&&x.emailAddress).map(x=>x.emailAddress);}catch(e){if(e.message==='auth') throw e;}}
-  const mk=par=>gdJson(GDF+'?fields=id,name&supportsAllDrives=true',Object.assign({name:'Budget logs',mimeType:'application/vnd.google-apps.folder'},par?{parents:[par]}:{}));
-  let F,near=!!parent;try{F=await mk(parent);}catch(e){if(e.message==='auth'||!parent) throw e;near=false;F=await mk(null);}
-  const shared=[];for(const em of people){try{await gdJson(GDF+'/'+F.id+'/permissions?sendNotificationEmail=false&supportsAllDrives=true',{type:'user',role:'reader',emailAddress:em});shared.push(em);}catch(e){if(e.message==='auth') throw e;}}
-  gdSet({logs:{id:F.id,name:F.name,shared,near}});dlog('gdrive','Budget logs folder created',{nextToStatements:near,sharedWith:shared.length});
+    if(!(c.logs&&c.logs.id)) try{const j=await (await gdReq(GDF+'/'+c.folder.id+'?fields=parents&supportsAllDrives=true')).json();parent=(j.parents||[])[0]||null;}catch(e){if(e.message==='auth') throw e;}
+    try{const j=await (await gdReq(GDF+'/'+c.folder.id+'/permissions?fields=permissions(type,role,emailAddress)&supportsAllDrives=true')).json();people=(j.permissions||[]).filter(x=>x.type==='user'&&x.emailAddress).map(x=>lc(x.emailAddress));}catch(e){if(e.message==='auth') throw e;}}
+  people=[...new Set(people.concat(String(c.shareWith||'').split(/[\s,;]+/).map(lc).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))))].filter(x=>x!==me);
+  let F=null,near=!!(c.logs&&c.logs.near),made=false;
+  if(c.logs&&c.logs.id){try{const j=await (await gdReq(GDF+'/'+c.logs.id+'?fields=id,name,trashed&supportsAllDrives=true')).json();if(!j.trashed) F={id:j.id,name:j.name};}catch(e){if(e.message==='auth') throw e;}}
+  if(!F){const mk=par=>gdJson(GDF+'?fields=id,name&supportsAllDrives=true',Object.assign({name:'Budget logs',mimeType:'application/vnd.google-apps.folder'},par?{parents:[par]}:{}));
+    near=!!parent;try{F=await mk(parent);}catch(e){if(e.message==='auth'||!parent) throw e;near=false;F=await mk(null);}made=true;}
+  let have=[];if(!made) try{const j=await (await gdReq(GDF+'/'+F.id+'/permissions?fields=permissions(type,emailAddress)&supportsAllDrives=true')).json();have=(j.permissions||[]).filter(x=>x.type==='user').map(x=>lc(x.emailAddress));}catch(e){if(e.message==='auth') throw e;}
+  const shared=people.filter(x=>have.includes(x));
+  for(const em of people){if(have.includes(em)) continue;try{await gdJson(GDF+'/'+F.id+'/permissions?sendNotificationEmail=false&supportsAllDrives=true',{type:'user',role:'reader',emailAddress:em});shared.push(em);}catch(e){if(e.message==='auth') throw e;dlog('gdrive','Could not share Budget logs',{m:e.message},'warn');}}
+  gdSet({logs:{id:F.id,name:F.name,shared,near}});if(made) dlog('gdrive','Budget logs folder created',{nextToStatements:near,sharedWith:shared.length});
   return gdCfg().logs;
 }
 async function gdUpload(folderId,name,text){
@@ -4300,7 +4332,8 @@ function gdCardHTML(){
   if(c.folder){
     const first=UI.gdFirst?'<div class="gdq"><p style="margin:0 0 8px"><b>'+UI.gdFirst.n+' files</b> are already in this folder. Import them too?</p><div class="sfbtns"><button class="btn small" data-act="gdnew">No, only new ones</button><button class="btn ghost small" data-act="gdall">Import all '+UI.gdFirst.n+'</button></div></div>':'';
     return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Watching <b>'+esc(c.folder.name)+'</b>'+(c.last?' · checked '+gdAgo(c.last):'')+(c.count!=null?' · '+c.count+' files':'')+'</p>'
-      +first+(c.logs&&c.logs.id?'<p class="sub" style="margin:0 0 10px">Exports for Claude go to <a href="https://drive.google.com/drive/folders/'+esc(c.logs.id)+'" target="_blank" rel="noopener">'+esc(c.logs.name||'Budget logs')+'</a>'+(c.logs.shared&&c.logs.shared.length?' · shared with '+esc(c.logs.shared.join(', ')):'')+'.</p>':'')+(UI.gdFirst?'':'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:0 0 10px">New statements you add to this folder (or its subfolders) are imported when you open the app.'+(tok?'':' Google asks you to sign in again about once an hour, so tap Check now.')+'</p></details><div class="sfbtns"><button class="btn small" data-act="gdsync" data-ico="lead">Check now</button><button class="btn ghost small" data-act="gdchange">Change folder</button><button class="btn ghost small sfdc" data-act="gddisc" data-ico="lead">Disconnect</button></div><p class="sub" style="margin:10px 0 0">Need to load files again? <button type="button" class="tlnk" data-act="gdall">Re-import all '+(c.count||'')+' files</button>. Ones you already have are skipped.</p>')+err+'</section>';
+      +first+(c.logs&&c.logs.id?'<p class="sub" style="margin:0 0 10px">Exports for Claude go to <a href="https://drive.google.com/drive/folders/'+esc(c.logs.id)+'" target="_blank" rel="noopener">'+esc(c.logs.name||'Budget logs')+'</a>'+(c.logs.shared&&c.logs.shared.length?' · shared with '+esc(c.logs.shared.join(', ')):' · not shared yet')+'.</p>':'')
+      +'<div class="gdsh"><label for="gdShare">Also share Budget logs with</label><div class="gdshr"><input type="email" id="gdShare" placeholder="email@gmail.com" autocomplete="off" spellcheck="false" value="'+esc(c.shareWith||'')+'"><button class="btn ghost small" data-act="gdshare">Save</button></div><p class="sub" style="margin:4px 0 0">Applied the next time you save to Drive. People on your statements folder are added automatically.</p></div>'+(UI.gdFirst?'':'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:0 0 10px">New statements you add to this folder (or its subfolders) are imported when you open the app.'+(tok?'':' Google asks you to sign in again about once an hour, so tap Check now.')+'</p></details><div class="sfbtns"><button class="btn small" data-act="gdsync" data-ico="lead">Check now</button><button class="btn ghost small" data-act="gdchange">Change folder</button><button class="btn ghost small sfdc" data-act="gddisc" data-ico="lead">Disconnect</button></div><p class="sub" style="margin:10px 0 0">Need to load files again? <button type="button" class="tlnk" data-act="gdall">Re-import all '+(c.count||'')+' files</button>. Ones you already have are skipped.</p>')+err+'</section>';
   }
   const steps='<details class="gdh"'+(c.cid?'':' open')+'><summary>One-time setup (about 10 minutes)</summary><ol class="mute">'
     +'<li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud console</a> and create a project called HomeBudget.</li>'
@@ -4322,7 +4355,7 @@ function sfCardHTML(){
   if(!SF.access) return hd+'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Pulls new transactions straight from your banks with SimpleFIN. <a href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Create a setup token</a>, then paste it here.</p></details><div class="row"><input type="text" id="sfToken" placeholder="Paste setup token" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" data-act="sfconnect">Connect</button></div><p class="sub" style="margin:10px 0 0">The access link stays in this browser and is never exported.</p></section>';
   return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Connected'+(SF.last?' · synced '+new Date(SF.last*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</p><div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.88.0';
+const APP_VERSION='1.89.0';
 {const v=document.getElementById('ver');if(v)v.textContent='v'+APP_VERSION;}
 function rawCardHTML(){
   const R=S.sfRaw;if(!R||!R.length)return '';
@@ -5073,7 +5106,8 @@ function healthCardHTML(h){
    +(n?(onlyOld?'':'<ul class="hcl">'+h.issues.map(x=>'<li><span class="hcn"><b>'+esc(x.bank)+'</b>'+(x.n>1?' <span class="mute">· '+x.n+' accounts</span>':'')+'</span><span class="hchipx warn">'+esc(x.why)+'</span></li>').join('')+'</ul>')
      +'<div class="row hca">'+(onlyOld?'<button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><span class="sub">Your banks have not been checked from this device since then.</span>':'<a class="btn small" href="https://bridge.simplefin.org" target="_blank" rel="noopener">Fix at SimpleFIN '+EXTI+'</a><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button>')+'</div>':'')+'</div>';
 }
-const sfType=s=>{s=String(s).replace(/credit union/ig,'cu');return LOANRE.test(s)?'loan':/saving|money market|\bcd\b|certificate/i.test(s)?'savings':/check|debit/i.test(s)?'checking':/credit|card|visa|mastercard|amex|freedom|sapphire/i.test(s)?'credit':/\b(ira|401k?|403b?|roth|brokerage|invest\w*|retire\w*|stock)\b/i.test(s)?'brokerage':'other';};
+const PLANRE=/\b(ira|roth|401\s*\(?k\)?|403\s*\(?b\)?|457(\s*\(?b\)?)?|retirement)(?![a-z])/i;
+const sfType=s=>{s=String(s).replace(/credit union/ig,'cu');return LOANRE.test(s)?'loan':PLANRE.test(s)&&!/health savings|\bhsa\b/i.test(s)?'brokerage':/saving|money market|\bcd\b|certificate/i.test(s)?'savings':/check|debit/i.test(s)?'checking':/credit|card|visa|mastercard|amex|freedom|sapphire/i.test(s)?'credit':/\b(ira|401k?|403b?|roth|brokerage|invest\w*|retire\w*|stock)\b/i.test(s)?'brokerage':'other';};
 // A bank timestamp in seconds (milliseconds are tolerated). Anything that is not a real date between 1990 and a month from now is rejected.
 function sfDate(v){let ts=+v;if(!ts||!isFinite(ts))return null;if(ts>1e11)ts/=1000;const d=new Date(ts*1000);if(isNaN(d))return null;const y=d.getUTCFullYear();if(y<1990||ts>Date.now()/1000+30*86400)return null;return d.toISOString().slice(0,10);}
 function sfItems(j){
@@ -5458,7 +5492,8 @@ const ACT={
       let id=it.choice;
       if(id==='new'){
         const k=it.res.ref||('file:'+it.fileName);
-        if(!made[k]){const a={id:uid(),name:it.res.name+(it.res.last4?' ••'+it.res.last4:''),type:it.res.type,ref:it.res.ref||undefined,sf:it.sfId||undefined};S.accounts.push(a);made[k]=a.id;nAcct++;}
+        if(!made[k]){const ty=it.res.type!=='other'?it.res.type:((P.items.find(o=>o.res&&o.choice==='new'&&(o.res.ref||('file:'+o.fileName))===k&&o.res.type&&o.res.type!=='other')||{}).res||{}).type||it.res.type;
+          const a={id:uid(),name:it.res.name+(it.res.last4?' ••'+it.res.last4:''),type:ty,ref:it.res.ref||undefined,sf:it.sfId||undefined};S.accounts.push(a);made[k]=a.id;nAcct++;}
         id=made[k];
       }else{const a=S.accounts.find(x=>x.id===id);if(a&&!a.ref&&it.res.ref) a.ref=it.res.ref;
         // a bank statement knows the account type better than the bank-sync guess; this keeps both import orders the same
@@ -5503,6 +5538,7 @@ const ACT={
   sfsync(){sfSync();},
   themetoggle(){const o=['light','dark','schedule','auto'],c=themeMode(),n=o[(o.indexOf(c)+1)%o.length];setTheme(n);toast(({auto:'Theme: follows your device',light:'Theme: light',dark:'Theme: dark',schedule:'Theme: day (7 AM–7 PM) and night'})[n]);},
   claudeexp(){outAsk('claude');},
+  gdshare(){const v=($('#gdShare')||{}).value||'',L=v.split(/[\s,;]+/).filter(Boolean),bad=L.filter(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));if(bad.length){toast('That email doesn’t look right: '+bad[0]);return;}gdSet({shareWith:L.join(', ')||undefined});toast(L.length?'Saved. Budget logs will be shared with '+L.join(', ')+' on the next save.':'Cleared');render();},
   dbgdl(){outAsk('debug');},
   async dbgcopy(){const r=await debugReport();try{await navigator.clipboard.writeText(JSON.stringify(r,null,1));toast('Debug log copied');}catch(e){toast('Copy was blocked. Use Download instead.');}},
   dbgclear(){dialog({msg:'Clear the debug log?',ok:'Clear',bad:true,onOk:()=>{DL.buf=[];kvSet('debuglog',[]);dlog('app','Log cleared');render();}});},

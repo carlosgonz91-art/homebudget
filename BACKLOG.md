@@ -22,8 +22,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 Items picked for the next release. Numbered so they are easy to refer to.
 
-1. Bug (Hannah's phone, first SimpleFIN sync): the 401(k)s land in Cash/savings with the long legal name. The type guess checks "savings" before "401(k)" ("...401(K) SAVINGS PLAN"), and "401(K)" with brackets isn't recognized. Fix: check 401(k)/403(b)/457/IRA/Roth first; fix accounts already typed wrong; give plan accounts a short name ("DTCC 401(k) ••9525") even without imported statements, so it doesn't depend on the statements being on that phone.
-2. Bug: Budget logs folder isn't shared with the other person. Sharing copies the statements folder's people but skips its owner, so Hannah's folder (in her Drive) isn't shared with Carlos, and Carlos's folder shows as private. Fix: share with everyone on the statements folder except yourself (owner included), re-check sharing on every save, and add an "Also share with" email box in Settings → Google Drive.
+- _(empty)_
 
 ## Later
 
@@ -35,13 +34,14 @@ Not scheduled. Ideas, nice-to-haves, things that need more thought.
 
 Logged but too vague to act on yet.
 
-- Hannah's phone: "SoFi Savings ••8115" (with 9 vaults) is under Other instead of Cash after her first sync. Need her debug log to see the type SimpleFIN gave it.
+- _(empty)_
 
 ## Done
 
 Shipped items, newest first. Keep the version number so it is possible to trace when
 something changed.
 
+- v1.89.0: First-sync account types fixed (Hannah's phone): 401(k)/403(b)/457/IRA/Roth are recognized before "savings", so the plans land in Investments; a bank with vaults (SoFi Savings) takes the type of its main account instead of Other. Accounts already set up wrong are fixed once; a type you change yourself afterwards is kept. 401(k)s get a short name ("DTCC 401(k) ••9525", plus the owner when the bank login names one) even without imported statements, and their contributions count as Investing. Budget logs: shared with everyone on the statements folder except you (owner included), sharing re-checked on every save, and a new "Also share Budget logs with" email box in Settings → Google Drive.
 - v1.88.0: Export for Claude and Download debug log ask "Google Drive → Budget logs" or "This device" (remembers your pick). The app creates its own Budget logs folder (next to the statements folder if Google allows, otherwise My Drive), shares it with the same people as the statements folder, and saves parts under 5 MB. First time, Google asks for one extra permission (drive.file: only files the app creates). Settings → Google Drive shows the folder link. If Drive fails, it saves to the device instead.
 - v1.87.0: Fixed extra "ACT-..." accounts on the Invest tab (positions left behind after Fidelity was re-linked in SimpleFIN, counted twice in the totals); they are removed and can't come back. Statement copies of linked 401(k)s no longer show as "–" rows in Accounts; the SimpleFIN 401(k)s are named "DTCC 401(k) · Carlos ••5271" / "· Hannah ••9525". Names keep "(k)". Investments card redesigned: no comparison bars, two-line rows (value, gain/loss, cash ready). 401(k)s listed last; Invest → Reorder lets you drag accounts (⠿ grip, or arrow keys), same order on the Overview card, Reset order. Gig pay deposits (DoorDash, Instacart, Amazon Flex, Fiverr, Shipt, Spark, Uber, Lyft...) count as Income; orders and card refunds stay spending. Dismissed messages stay hidden until tomorrow (calendar day), also after Sync or reopening. "Where it went" shows a red "Overspent" source when spending beats income, and its percentages stay at or under 100%. Settings → Export for Claude (no PDFs, parts under 10 MB); the debug log splits too if it ever gets that big.
 - v1.86.2: The 401(k)s sent by SimpleFIN are now investment accounts. Their deposits ("contribution") count as Investing, not Income, now and on every sync. Contributions you set yourself are left alone. "Where it went" no longer shows them as a source of money.
