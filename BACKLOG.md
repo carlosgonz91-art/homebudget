@@ -22,7 +22,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 Items picked for the next release. Numbered so they are easy to refer to.
 
-- _(empty)_
+1. "Work reimbursement" category: counts as neither spending nor income. Also let one deposit be split, so the reimbursed part (about $400, inside an Instacart payout) is left out of income and the rest still counts.
 
 ## Later
 
