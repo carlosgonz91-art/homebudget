@@ -2069,6 +2069,12 @@ function planPairs(){
   const ua=new Set(),ub=new Set();pairs.sort((x,y)=>x.s-y.s).forEach(p=>{if(ua.has(p.a.id)||ub.has(p.b.id)) return;ua.add(p.a.id);ub.add(p.b.id);out.set(p.a.id,p.b);});
   return out;
 }
+// a plan the bank feed sends is an investment account: its deposits ("contribution") are money moved into savings, not income
+function fixPlanAccounts(){
+  let n=0;planPairs().forEach(b=>{if(b.type!=='brokerage'){b.type='brokerage';n++;}
+    S.txns.forEach(t=>{if(t.acct===b.id&&t.cat==='Income'&&!t.man&&t.amount>0){t.cat='Investing';n++;}});});
+  if(n) UI.mdc={};return n;
+}
 function stmtTwins(a,sfId){
   const raw=(S.sfRaw||[]).find(r=>r.id===sfId)||{},l4=(a&&acctL4(a))||((String(raw.name||'').match(/(\d{4})\D*$/)||[])[1])||'';
   const out=a?[a.id]:[];if(l4) S.accounts.forEach(x=>{if(x!==a&&!x.sf&&acctL4(x)===l4) out.push(x.id);});
@@ -4217,7 +4223,7 @@ function sfCardHTML(){
   if(!SF.access) return hd+'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Pulls new transactions straight from your banks with SimpleFIN. <a href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Create a setup token</a>, then paste it here.</p></details><div class="row"><input type="text" id="sfToken" placeholder="Paste setup token" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" data-act="sfconnect">Connect</button></div><p class="sub" style="margin:10px 0 0">The access link stays in this browser and is never exported.</p></section>';
   return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Connected'+(SF.last?' · synced '+new Date(SF.last*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</p><div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.86.1';
+const APP_VERSION='1.86.2';
 {const v=document.getElementById('ver');if(v)v.textContent='v'+APP_VERSION;}
 function rawCardHTML(){
   const R=S.sfRaw;if(!R||!R.length)return '';
@@ -4557,6 +4563,7 @@ function flowData(from,to){
   const rows=S.txns.filter(t=>(!from||t.date>=from)&&(!to||t.date<=to)&&t.cat!=='Transfer');
   const src={},leaf={};  // leaf key: group|cat|sub
   for(const t of rows){
+    if(t.cat==='Investing'&&t.amount>0&&/\bcontribution\b/i.test(t.desc||'')) continue;
     if(isInc(t.cat)||(t.amount>0&&t.cat==='Investing')){const k=t.cat==='Interest'?'Interest':t.cat==='Income'?incomeSource(t):'Investment sales';src[k]=(src[k]||0)+t.amount;continue;}
     const k=groupLabel(t)+'\u0001'+t.cat+'\u0001'+(t.sub||'');
     leaf[k]=(leaf[k]||0)-t.amount;
@@ -5356,6 +5363,7 @@ const ACT={
       if(it.sig) S.mappings[it.sig]={map:it.map,flip:!!it.flip};
       nDup+=r.dup;
     }
+    try{fixPlanAccounts();}catch(e){}
     dlog(P.sync?'simplefin':'import','Saved',{newTransactions:nNew,duplicatesSkipped:nDup,accountsCreated:nAcct,originalsKept:nFiles,totalTransactions:S.txns.length});
     try{const F=auditCore(S,todayISO()),bad=F.filter(f=>f.lvl==='bad'),dp=stmtSyncPairs(S).length;dlog('audit','Check after '+(P.sync?'sync':'import'),{problems:bad.map(f=>({title:f.title,details:(f.items||[]).slice(0,6)})),toCheck:F.filter(f=>f.lvl==='warn').map(f=>f.title),duplicatesBetweenSyncAndStatements:dp},bad.length||dp?'error':'info');}catch(e){dlog('audit','Check failed',errInfo(e),'error');}
     if(P.sync){UI._an=null;UI._posAnim=true;UI._fx=true;UI._okAt=Date.now();}
@@ -5536,7 +5544,7 @@ if(!S.wB1){S.wB1=1;const W=S.widgets;if(W&&Array.isArray(W.hidden)&&W.hidden.inc
   if(n){dlog('app','Travel renamed to Travel & Vacation',{n});save();}})();
 if(!S.karV){S.karV=1;let n=0;for(const t of S.txns){if(t.man||!/karaoke/i.test(t.desc||'')||t.cat!=='Subscriptions') continue;t.cat='Entertainment';n++;}if(n){dlog('app','Karaoke moved to Entertainment',{n});save();}}if((S.hsaV||0)<2){S.hsaV=2;let n=0;for(const r of S.rules||[]){if(r.cat==='Transfer'&&r.match&&'current year individual contribution'.includes(r.match)&&r.match.length>=6){r.cat='Investing';n++;}}for(const t of S.txns){if(t.man||!/\b(individual|employer|hsa) contrib/i.test(t.desc||'')||t.cat==='Investing') continue;if((S.rules||[]).some(r=>r.match&&r.cat!=='Investing'&&normMatch(t.desc).includes(r.match))) continue;t.cat='Investing';n++;}if(n){dlog('app','HSA contributions set to Investing',{n});save();}}if(!S.lendV){S.lendV=1;let n=0;for(const t of S.txns){if(t.man||!/capital one transfer/i.test(t.desc||'')||t.cat==='Lending & paybacks') continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;t.cat='Lending & paybacks';n++;}if(n){dlog('app','Capital One transfers set to Lending & paybacks',{n});save();}}
 if(!S.p2pV){S.p2pV=1;let n=0;for(const t of S.txns){if(t.man||!P2P_RE.test(t.desc||'')||!['Transfer','Other'].includes(t.cat)) continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;const c=P2P_OWN.test(t.desc)?'Transfer':'Uncategorized';if(c!==t.cat){t.cat=c;n++;}}if(n){dlog('app','Venmo/Zelle payments set to review',{n});save();setTimeout(()=>toast(n+' Venmo/Zelle payment'+(n===1?' needs':'s need')+' a category. Tap Review uncategorized in Settings.'),1500);}}
-if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
+try{if(fixPlanAccounts()){save();render();}}catch(e){}if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
 
 // swipe a banner sideways to dismiss it (touch or mouse); a small x shows on hover for desktop
 (function(){
