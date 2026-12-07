@@ -2100,8 +2100,11 @@ function planShortName(a){
   const org=String((S.sfOrgOf||{})[a.sf]||''),w=org.trim().split(/\s+/),last=w.length>2?w[w.length-1]:'',own=last&&/^[A-Z][a-z]+$/.test(last)&&!ORGWORDS.test(last)?last:'';
   const l4=acctL4(a);return k+' '+m[1]+'('+m[2].toLowerCase()+')'+(own?' · '+own:'')+(l4?' ••'+l4:'');
 }
+// a plan's "balanceForward" rows are the opening balance of each fund, not money coming in
+const BALFWD=/^\s*balance\s*forward\s*$/i;
+function dropBalFwd(){const n=S.txns.length;S.txns=S.txns.filter(t=>!(t.sf&&!t.man&&BALFWD.test(t.desc||'')));return n-S.txns.length;}
 function fixPlanAccounts(){
-  let n=pruneStaleInv()+fixAcctTypes();
+  let n=dropBalFwd()+pruneStaleInv()+fixAcctTypes();
   planPairs().forEach((b,sid)=>{if(b.type!=='brokerage'){b.type='brokerage';n++;}
     // the feed's name is the plan's legal name in capitals; use the short name from the statement ("DTCC 401(k) · Carlos")
     const st=S.accounts.find(x=>x.id===sid);if(st&&/[A-Z]{4,}.*\b(401|403|457)\s*\([A-Z]\)/.test(b.name||'')){const l4=acctL4(b);b.name=st.name+(l4?' ••'+l4:'');n++;}
@@ -4386,7 +4389,7 @@ function sfCardHTML(){
   if(!SF.access) return hd+'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Pulls new transactions straight from your banks with SimpleFIN. <a href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Create a setup token</a>, then paste it here.</p></details><div class="row"><input type="text" id="sfToken" placeholder="Paste setup token" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" data-act="sfconnect">Connect</button></div><p class="sub" style="margin:10px 0 0">The access link stays in this browser and is never exported.</p></section>';
   return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Connected'+(SF.last?' · synced '+new Date(SF.last*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</p><div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.89.1';
+const APP_VERSION='1.89.2';
 {const v=document.getElementById('ver');if(v)v.textContent='v'+APP_VERSION;}
 function rawCardHTML(){
   const R=S.sfRaw;if(!R||!R.length)return '';
@@ -5148,7 +5151,7 @@ function sfItems(j){
     const org=((a.org&&(a.org.name||a.org.domain))||conns[a.conn_id]||'').trim(),raw=String(a.name||'Account');
     const l4=(raw.match(/(\d{4})(?!.*\d)/)||[])[1]||'';
     const name=(raw.replace(/[\s(#*xX•.-]*\d{4}\)?\s*$/,'').trim()||raw);
-    const txns=(a.transactions||[]).filter(t=>!t.pending).map(t=>{
+    const txns=(a.transactions||[]).filter(t=>!t.pending&&!BALFWD.test(t.description||'')).map(t=>{
       const d=sfDate(t.posted||t.transacted_at),amount=parseFloat(t.amount);
       if(!d||!isFinite(amount)||Math.abs(amount)>=1e8){skip.n++;return null;}
       const o={date:d,desc:String(t.description||'').replace(/\s+/g,' ').trim()||'(no description)',amount};if(t.id)o.sid=a.id+'|'+String(t.id).slice(0,120);
