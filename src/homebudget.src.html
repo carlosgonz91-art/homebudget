@@ -1710,7 +1710,7 @@ let S=blank();
 let GD_JUST=false;
 (function(){if(!/(access_token|error)=/.test(location.hash)) return;const p=new URLSearchParams(location.hash.slice(1));let ok=false;
   try{ok=!!p.get('access_token')&&p.get('state')===localStorage.getItem('hb-gdstate');localStorage.removeItem('hb-gdstate');
-    if(ok) localStorage.setItem('hb-gdtok',JSON.stringify({t:p.get('access_token'),exp:Date.now()+(+p.get('expires_in')||3600)*1000}));}catch(e){}
+    if(ok) localStorage.setItem('hb-gdtok',JSON.stringify({t:p.get('access_token'),exp:Date.now()+(+p.get('expires_in')||3600)*1000,sc:p.get('scope')||''}));}catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}GD_JUST=ok;})();
 const UI={tab:'dash',month:null,filters:{q:'',acct:'',cat:'',month:''},limit:200,import:null,pdf:null,impAcct:'',recheck:null};
 const $=s=>document.querySelector(s);
@@ -4140,17 +4140,20 @@ function openTx(id){
 }
 
 // ---------- Google Drive folder: new statements dropped in the folder are imported ----------
-// Read-only access. Sign-in goes straight to Google and the token stays in this browser; nothing passes through any other server.
-const GD_SCOPE='https://www.googleapis.com/auth/drive.readonly';
+// Reads your statements folder. If you save exports to Drive, it may also create files, but only in its own "Budget logs" folder
+// (Google's drive.file permission: the app can only see and change files it made). Sign-in goes straight to Google and the token
+// stays in this browser; nothing passes through any other server.
+const GD_SCOPE='https://www.googleapis.com/auth/drive.readonly',GD_WRITE='https://www.googleapis.com/auth/drive.file';
 const gdCfg=()=>{try{return JSON.parse(localStorage.getItem('hb-gd'))||{};}catch(e){return {};}};
 const gdSet=o=>{try{const c=Object.assign(gdCfg(),o);Object.keys(c).forEach(k=>c[k]===undefined&&delete c[k]);localStorage.setItem('hb-gd',JSON.stringify(c));}catch(e){}};
 const gdTok=()=>{try{const t=JSON.parse(localStorage.getItem('hb-gdtok'));return t&&t.exp>Date.now()+60000?t.t:null;}catch(e){return null;}};
 const gdHome=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const gdUsable=()=>(location.protocol==='https:'||window.GD_TEST)&&sfOnline();
+const gdCanWrite=()=>{try{const t=JSON.parse(localStorage.getItem('hb-gdtok'));return !!(t&&t.exp>Date.now()+60000&&String(t.sc||'').includes('drive.file'));}catch(e){return false;}};
 function gdAuth(){
   const c=gdCfg();if(!c.cid){toast('Add your Google client ID first');return;}
   const st=Array.from(crypto.getRandomValues(new Uint32Array(3))).join('');try{localStorage.setItem('hb-gdstate',st);}catch(e){}
-  const q={client_id:c.cid,redirect_uri:gdHome(),response_type:'token',scope:GD_SCOPE,include_granted_scopes:'true',state:st};
+  const q={client_id:c.cid,redirect_uri:gdHome(),response_type:'token',scope:c.write?GD_SCOPE+' '+GD_WRITE:GD_SCOPE,include_granted_scopes:'true',state:st};
   if(c.hint) q.login_hint=c.hint;
   const go=()=>{location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(q);};Promise.resolve().then(()=>persist()).then(go,go);
 }
@@ -4206,8 +4209,60 @@ async function gdSync(manual,all){
   if(files.length){toast(files.length+' new file'+(files.length===1?'':'s')+' from Google Drive');UI.tab='settings';UI.goto='s-import';await processBatch(files);}
   else render();
 }
+// ---- saving exports to Google Drive → "Budget logs" ----
+const GDF='https://www.googleapis.com/drive/v3/files';
+async function gdReq(url,opt){
+  const t=gdTok();if(!t) throw new Error('auth');opt=Object.assign({},opt||{});opt.headers=Object.assign({Authorization:'Bearer '+t},opt.headers||{});
+  const r=await fetch(url,opt);
+  if(r.status===401){try{localStorage.removeItem('hb-gdtok');}catch(e){}throw new Error('auth');}
+  if(!r.ok){let m='';try{m=(await r.json()).error.message;}catch(e){}throw new Error(m||('Google Drive error '+r.status));}
+  return r;
+}
+const gdJson=(url,body,method)=>gdReq(url,{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
+// the app's own folder: next to your statements folder when Google allows it (otherwise in My Drive), shared with the same people
+async function gdLogsFolder(){
+  const c=gdCfg();
+  if(c.logs&&c.logs.id){try{const j=await (await gdReq(GDF+'/'+c.logs.id+'?fields=id,name,trashed&supportsAllDrives=true')).json();if(!j.trashed) return Object.assign({},c.logs,{name:j.name});}catch(e){if(e.message==='auth') throw e;}}
+  let parent=null,people=[];
+  if(c.folder&&c.folder.id){
+    try{const j=await (await gdReq(GDF+'/'+c.folder.id+'?fields=parents&supportsAllDrives=true')).json();parent=(j.parents||[])[0]||null;}catch(e){if(e.message==='auth') throw e;}
+    try{const j=await (await gdReq(GDF+'/'+c.folder.id+'/permissions?fields=permissions(type,role,emailAddress)&supportsAllDrives=true')).json();people=(j.permissions||[]).filter(x=>x.type==='user'&&x.role!=='owner'&&x.emailAddress).map(x=>x.emailAddress);}catch(e){if(e.message==='auth') throw e;}}
+  const mk=par=>gdJson(GDF+'?fields=id,name&supportsAllDrives=true',Object.assign({name:'Budget logs',mimeType:'application/vnd.google-apps.folder'},par?{parents:[par]}:{}));
+  let F,near=!!parent;try{F=await mk(parent);}catch(e){if(e.message==='auth'||!parent) throw e;near=false;F=await mk(null);}
+  const shared=[];for(const em of people){try{await gdJson(GDF+'/'+F.id+'/permissions?sendNotificationEmail=false&supportsAllDrives=true',{type:'user',role:'reader',emailAddress:em});shared.push(em);}catch(e){if(e.message==='auth') throw e;}}
+  gdSet({logs:{id:F.id,name:F.name,shared,near}});dlog('gdrive','Budget logs folder created',{nextToStatements:near,sharedWith:shared.length});
+  return gdCfg().logs;
+}
+async function gdUpload(folderId,name,text){
+  const b='hb'+Math.random().toString(36).slice(2),meta=JSON.stringify({name,parents:[folderId],mimeType:'application/json'});
+  const body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+text+'\r\n--'+b+'--';
+  return (await gdReq('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();
+}
+const outText=async k=>k==='debug'?JSON.stringify(await debugReport(),null,1):JSON.stringify({version:2,app:APP_VERSION,forClaude:true,exported:new Date().toISOString(),state:S,files:[]});
+const outBase=k=>(k==='debug'?'HomeBudget-debug-':'homebudget-claude-')+todayISO()+'_'+String(new Date().getHours()).padStart(2,'0')+String(new Date().getMinutes()).padStart(2,'0')+'_'+fileSafe(devName());
+const outWhat=k=>k==='debug'?'Debug log':'Export for Claude';
+// Export for Claude and the debug log ask where to go when Google Drive is set up; otherwise they download
+function outAsk(k){
+  const c=gdCfg();if(!(gdUsable()&&c.cid)) return outTo(k,'device');
+  dialog({msg:outWhat(k)+': where should it go?',select:[['drive','Google Drive → Budget logs'],['device','This device (Downloads)']],selected:c.outTo||'drive',ok:'Save',onOk:(_,v)=>{if(!v) return;gdSet({outTo:v});outTo(k,v);}});
+}
+async function outTo(k,where){
+  if(where==='drive'&&!gdCanWrite()){gdSet({write:true});try{localStorage.setItem('hb-gdpend',JSON.stringify({k,at:Date.now()}));}catch(e){}toast('Google will ask to let HomeBudget save files to Drive. It can only touch files it creates.',null,'info');setTimeout(gdAuth,900);return;}
+  busyShow('Preparing '+outWhat(k).toLowerCase(),'');let txt;try{txt=await outText(k);}catch(e){busyHide();toast('Could not build the file.');return;}
+  if(where!=='drive'){busyHide();const parts=splitParts(txt,outBase(k),'.json'),ok=await saveParts(parts,'application/json');dlog('app',outWhat(k)+' saved to device',{parts:parts.length,size:txt.length});toast(ok?(parts.length>1?parts.length+' parts saved. Send all of them to Claude.':outWhat(k)+' saved. Send it to Claude.'):'Could not save the file.');return;}
+  const parts=splitParts(txt,outBase(k),'.json',4.5e6);
+  try{busyShow('Saving to Google Drive','Finding Budget logs');const F=await gdLogsFolder();
+    for(let i=0;i<parts.length;i++){busyShow('Saving to Google Drive','File '+(i+1)+' of '+parts.length);await gdUpload(F.id,parts[i].name,parts[i].text);}
+    gdSet({outAt:Date.now()});dlog('gdrive',outWhat(k)+' saved to Drive',{parts:parts.length,size:txt.length});
+    toast(outWhat(k)+' saved to Google Drive → '+F.name+(parts.length>1?' ('+parts.length+' parts)':'')+'. Tell Claude it is there.');
+  }catch(e){if(e.message==='auth'){busyHide();try{localStorage.setItem('hb-gdpend',JSON.stringify({k,at:Date.now()}));}catch(_){}gdAuth();return;}dlog('gdrive','Saving to Drive failed',{m:e.message},'warn');toast('Google Drive: '+e.message+'. Saved to this device instead.');const P=splitParts(txt,outBase(k),'.json');await saveParts(P,'application/json');}
+  finally{busyHide();}
+}
 function gdBoot(){
   if(!gdUsable()) return;const c=gdCfg();
+  // back from Google after choosing "Save to Google Drive": finish that save
+  {let pend=null;try{const v=JSON.parse(localStorage.getItem('hb-gdpend')||'null');if(v&&Date.now()-v.at<15*6e4){if(GD_JUST){pend=v.k;localStorage.removeItem('hb-gdpend');}}else localStorage.removeItem('hb-gdpend');}catch(e){}
+   if(pend&&GD_JUST){GD_JUST=false;if(gdCanWrite()) return outTo(pend,'drive');toast('Google did not allow saving to Drive, so it was saved to this device.');return outTo(pend,'device');}}
   if(GD_JUST){GD_JUST=false;if(c.folderIn&&!c.folder) return gdLink(c.folderIn);if(c.folder) return gdSync(true);UI.tab='settings';UI.goto='s-gdrive';render();return;}
   if(c.folder&&gdTok()&&Date.now()-(c.last||0)>5*60e3) gdSync(false);
 }
@@ -4221,7 +4276,7 @@ function gdCardHTML(){
   if(c.folder){
     const first=UI.gdFirst?'<div class="gdq"><p style="margin:0 0 8px"><b>'+UI.gdFirst.n+' files</b> are already in this folder. Import them too?</p><div class="sfbtns"><button class="btn small" data-act="gdnew">No, only new ones</button><button class="btn ghost small" data-act="gdall">Import all '+UI.gdFirst.n+'</button></div></div>':'';
     return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Watching <b>'+esc(c.folder.name)+'</b>'+(c.last?' · checked '+gdAgo(c.last):'')+(c.count!=null?' · '+c.count+' files':'')+'</p>'
-      +first+(UI.gdFirst?'':'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:0 0 10px">New statements you add to this folder (or its subfolders) are imported when you open the app.'+(tok?'':' Google asks you to sign in again about once an hour, so tap Check now.')+'</p></details><div class="sfbtns"><button class="btn small" data-act="gdsync" data-ico="lead">Check now</button><button class="btn ghost small" data-act="gdchange">Change folder</button><button class="btn ghost small sfdc" data-act="gddisc" data-ico="lead">Disconnect</button></div><p class="sub" style="margin:10px 0 0">Need to load files again? <button type="button" class="tlnk" data-act="gdall">Re-import all '+(c.count||'')+' files</button>. Ones you already have are skipped.</p>')+err+'</section>';
+      +first+(c.logs&&c.logs.id?'<p class="sub" style="margin:0 0 10px">Exports for Claude go to <a href="https://drive.google.com/drive/folders/'+esc(c.logs.id)+'" target="_blank" rel="noopener">'+esc(c.logs.name||'Budget logs')+'</a>'+(c.logs.shared&&c.logs.shared.length?' · shared with '+esc(c.logs.shared.join(', ')):'')+'.</p>':'')+(UI.gdFirst?'':'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:0 0 10px">New statements you add to this folder (or its subfolders) are imported when you open the app.'+(tok?'':' Google asks you to sign in again about once an hour, so tap Check now.')+'</p></details><div class="sfbtns"><button class="btn small" data-act="gdsync" data-ico="lead">Check now</button><button class="btn ghost small" data-act="gdchange">Change folder</button><button class="btn ghost small sfdc" data-act="gddisc" data-ico="lead">Disconnect</button></div><p class="sub" style="margin:10px 0 0">Need to load files again? <button type="button" class="tlnk" data-act="gdall">Re-import all '+(c.count||'')+' files</button>. Ones you already have are skipped.</p>')+err+'</section>';
   }
   const steps='<details class="gdh"'+(c.cid?'':' open')+'><summary>One-time setup (about 10 minutes)</summary><ol class="mute">'
     +'<li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud console</a> and create a project called HomeBudget.</li>'
@@ -4235,7 +4290,7 @@ function gdCardHTML(){
     +'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub">The “not verified” warning is expected for your own private app.</p></details></details>';
   return hd+'<p class="mute" style="margin-top:0">Link the Drive folder where you save statements. New files you add there show up here automatically.</p>'+steps
     +'<div class="gdf"><input type="text" id="gdCid" placeholder="Client ID (…apps.googleusercontent.com)" autocomplete="off" spellcheck="false" value="'+esc(c.cid||'')+'"><input type="text" id="gdFolder" placeholder="Folder name (e.g. Statements) or link" autocomplete="off" spellcheck="false" value="'+esc(c.folderIn||'')+'"><button class="btn" data-act="gdconnect">Connect Google Drive</button></div>'
-    +'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:10px 0 0">Read-only. Files go straight from Google to this browser.</p></details>'+err+'</section>';
+    +'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:10px 0 0">Reads your statements folder. If you save an export to Drive, it can also create files in its own Budget logs folder, nothing else. Files go straight between Google and this browser.</p></details>'+err+'</section>';
 }
 function sfCardHTML(){
   const hd='<section class="card" id="s-sync"><h2>Banks &amp; accounts</h2>';
@@ -4243,7 +4298,7 @@ function sfCardHTML(){
   if(!SF.access) return hd+'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Pulls new transactions straight from your banks with SimpleFIN. <a href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Create a setup token</a>, then paste it here.</p></details><div class="row"><input type="text" id="sfToken" placeholder="Paste setup token" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" data-act="sfconnect">Connect</button></div><p class="sub" style="margin:10px 0 0">The access link stays in this browser and is never exported.</p></section>';
   return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Connected'+(SF.last?' · synced '+new Date(SF.last*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</p><div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.87.0';
+const APP_VERSION='1.88.0';
 {const v=document.getElementById('ver');if(v)v.textContent='v'+APP_VERSION;}
 function rawCardHTML(){
   const R=S.sfRaw;if(!R||!R.length)return '';
@@ -4398,7 +4453,7 @@ const profileName=()=>'homebudget-profile-'+todayISO()+'_'+fileSafe(devName())+'
 // files for Claude: Google Drive hands Claude at most 10 MB per file, so anything bigger is split into numbered parts
 // (part 1 of 3, 2 of 3...) that join back into the one file. Statement PDFs are left out; they are most of a profile's size.
 const PART_MAX=7.5e6;
-function splitParts(text,base,ext){if(text.length<=PART_MAX) return [{name:base+ext,text}];const n=Math.ceil(text.length/PART_MAX),out=[];for(let i=0;i<n;i++) out.push({name:base+'_part'+(i+1)+'of'+n+ext,text:text.slice(i*PART_MAX,(i+1)*PART_MAX)});return out;}
+function splitParts(text,base,ext,max){const M=max||PART_MAX;if(text.length<=M) return [{name:base+ext,text}];const n=Math.ceil(text.length/M),out=[];for(let i=0;i<n;i++) out.push({name:base+'_part'+(i+1)+'of'+n+ext,text:text.slice(i*M,(i+1)*M)});return out;}
 async function saveParts(parts,type){
   // one share sheet for all parts (straight to Drive) when the phone allows it; otherwise one download each
   if(parts.length>1&&navigator.share&&navigator.canShare){try{const F=parts.map(p=>new File([p.text],p.name,{type}));if(navigator.canShare({files:F})){await navigator.share({files:F,title:'HomeBudget for Claude'});return true;}}catch(e){if(e&&e.name==='AbortError') return false;}}
@@ -4410,7 +4465,7 @@ async function profileText(){
   return JSON.stringify({version:2,app:APP_VERSION,theme:themeMode(),state:S,files});
 }
 function profileCardHTML(){
-  return '<section class="card" id="s-data"><h2>Backup &amp; help</h2><details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Your data stays in this browser. Export a profile to back it up or move it to another device. Your bank link is not included.</p></details><div class="bkgrid'+(navigator.share?'':' one')+'"><button class="btn" data-act="backup">Export profile</button>'+(navigator.share?'<button class="btn" data-act="sharebackup">Share backup</button>':'')+'<span class="btn ghost pick" style="margin:0">Import profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import profile"></span><button class="btn ghost" data-act="exportcsv">Export CSV</button><button class="btn ghost" data-act="claudeexp">Export for Claude</button></div><p class="sub" style="margin:6px 2px 0">Export for Claude: your data without the statement PDFs, split into parts under 10 MB so Claude can open each one.</p>'
+  return '<section class="card" id="s-data"><h2>Backup &amp; help</h2><details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Your data stays in this browser. Export a profile to back it up or move it to another device. Your bank link is not included.</p></details><div class="bkgrid'+(navigator.share?'':' one')+'"><button class="btn" data-act="backup">Export profile</button>'+(navigator.share?'<button class="btn" data-act="sharebackup">Share backup</button>':'')+'<span class="btn ghost pick" style="margin:0">Import profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import profile"></span><button class="btn ghost" data-act="exportcsv">Export CSV</button><button class="btn ghost" data-act="claudeexp">Export for Claude</button></div><p class="sub" style="margin:6px 2px 0">Export for Claude: your data without the statement PDFs, in parts under 10 MB so Claude can open each one. With Google Drive set up, you can send it straight to your Budget logs folder.</p>'
    +'<label class="fld" style="margin:12px 0 4px">This device\'s name <span class="sub">(added to backup file names)</span><input type="text" id="devName" maxlength="40" data-chg="devname" value="'+esc(devName())+'" placeholder="e.g. Carlos phone"></label>'
    +'<label class="fld" style="margin:8px 0 4px">Theme <span class="sub">(also the button at the top right)</span><select data-chg="theme" aria-label="Theme">'+[['auto','Follow my device'],['light','Light'],['dark','Dark'],['schedule','Day / Night (by time)']].map(([k,l])=>'<option value="'+k+'"'+(themeMode()===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'
    +'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub">New device: import the profile, then add a new SimpleFIN token from the same login. It\'s a one-time copy. <b>Share backup</b> sends it to Drive, email or text. Keep it private: it has your financial data.</p></details>'+(S.files.length?'<p class="sub">Includes '+S.files.length+' saved statement'+(S.files.length===1?'':'s')+'.</p>':'')+(S.lastBackup?'<p class="sub">Last export: '+new Date(S.lastBackup).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</p>':'<p class="sub">Never exported.</p>')+'</section>';
@@ -5423,8 +5478,8 @@ const ACT={
   },
   sfsync(){sfSync();},
   themetoggle(){const o=['light','dark','schedule','auto'],c=themeMode(),n=o[(o.indexOf(c)+1)%o.length];setTheme(n);toast(({auto:'Theme: follows your device',light:'Theme: light',dark:'Theme: dark',schedule:'Theme: day (7 AM–7 PM) and night'})[n]);},
-  async claudeexp(){busyShow('Preparing export','');let txt;try{txt=JSON.stringify({version:2,app:APP_VERSION,forClaude:true,exported:new Date().toISOString(),state:S,files:[]});}finally{busyHide();}const parts=splitParts(txt,'homebudget-claude-'+todayISO()+'_'+fileSafe(devName()),'.json');const ok=await saveParts(parts,'application/json');dlog('app','Export for Claude',{parts:parts.length,size:txt.length});toast(ok?(parts.length>1?parts.length+' parts saved. Send all of them to Claude.':'Saved. Send it to Claude.'):'Could not save the file.');},
-  async dbgdl(){const r=await debugReport(),parts=splitParts(JSON.stringify(r,null,1),'HomeBudget-debug-'+new Date().toISOString().slice(0,10),'.json');const ok=await saveParts(parts,'application/json');dlog('app','Debug log downloaded');toast(ok?'Debug log saved. Send it to Claude.':'Could not save the file.');},
+  claudeexp(){outAsk('claude');},
+  dbgdl(){outAsk('debug');},
   async dbgcopy(){const r=await debugReport();try{await navigator.clipboard.writeText(JSON.stringify(r,null,1));toast('Debug log copied');}catch(e){toast('Copy was blocked. Use Download instead.');}},
   dbgclear(){dialog({msg:'Clear the debug log?',ok:'Clear',bad:true,onOk:()=>{DL.buf=[];kvSet('debuglog',[]);dlog('app','Log cleared');render();}});},
   txedit(el){openTx(el.dataset.id);},
