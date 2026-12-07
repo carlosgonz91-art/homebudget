@@ -22,7 +22,8 @@ whether to fix it immediately. Do not decide that on your own.
 
 Items picked for the next release. Numbered so they are easy to refer to.
 
-- _(empty)_
+1. Bug (Hannah's phone, first SimpleFIN sync): the 401(k)s land in Cash/savings with the long legal name. The type guess checks "savings" before "401(k)" ("...401(K) SAVINGS PLAN"), and "401(K)" with brackets isn't recognized. Fix: check 401(k)/403(b)/457/IRA/Roth first; fix accounts already typed wrong; give plan accounts a short name ("DTCC 401(k) ••9525") even without imported statements, so it doesn't depend on the statements being on that phone.
+2. Bug: Budget logs folder isn't shared with the other person. Sharing copies the statements folder's people but skips its owner, so Hannah's folder (in her Drive) isn't shared with Carlos, and Carlos's folder shows as private. Fix: share with everyone on the statements folder except yourself (owner included), re-check sharing on every save, and add an "Also share with" email box in Settings → Google Drive.
 
 ## Later
 
@@ -34,7 +35,7 @@ Not scheduled. Ideas, nice-to-haves, things that need more thought.
 
 Logged but too vague to act on yet.
 
-- _(empty)_
+- Hannah's phone: "SoFi Savings ••8115" (with 9 vaults) is under Other instead of Cash after her first sync. Need her debug log to see the type SimpleFIN gave it.
 
 ## Done
 
