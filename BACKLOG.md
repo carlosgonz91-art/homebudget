@@ -23,7 +23,7 @@ whether to fix it immediately. Do not decide that on your own.
 Items picked for the next release. Numbered so they are easy to refer to.
 
 1. "Work reimbursement" category: counts as neither spending nor income. Also let one deposit be split, so the reimbursed part (about $400, inside an Instacart payout) is left out of income and the rest still counts.
-2. Account groups: review every account so it lands in the right group (Cash, Investments...). Carlos's screenshot (v1.89.2) shows Cash with 8 accounts, including "Certificate of Deposit ••6866" (Marcus CD) and "Health Savings Account ( HSA )". Fidelity Cash Management ••8750 is already under Investments. Waiting on Carlos: which of these should move to Investments.
+2. Account groups: certificates of deposit belong under Investments, not Cash. Example: "Certificate of Deposit ••6866" (Marcus CD, $38,813) shows under Cash on Carlos's phone (v1.89.2). Rule for every phone: CD accounts (name or bank says CD / certificate) go to Investments, including on a first sync; fix the ones already in Cash once, and keep any type set by hand afterwards. HSA stays under Cash. Fidelity Cash Management ••8750 is already right.
 
 ## Later
 
