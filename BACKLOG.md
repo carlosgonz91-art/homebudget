@@ -24,6 +24,7 @@ Items picked for the next release. Numbered so they are easy to refer to.
 
 1. "Work reimbursement" category: counts as neither spending nor income. Also let one deposit be split, so the reimbursed part (about $400, inside an Instacart payout) is left out of income and the rest still counts.
 2. Account groups: certificates of deposit belong under Investments, not Cash. Example: "Certificate of Deposit ••6866" (Marcus CD, $38,813) shows under Cash on Carlos's phone (v1.89.2). Rule for every phone: CD accounts (name or bank says CD / certificate) go to Investments, including on a first sync; fix the ones already in Cash once, and keep any type set by hand afterwards. HSA stays under Cash. Fidelity Cash Management ••8750 is already right.
+3. Bug: activity in investment accounts still counts as spending. Example (Hannah, Dec 7): "FEE CHARGED TOYOTA MOTOR" -$0.09 and "FOREIGN TAX PAID TOYOTA MO..." -$1.44 in Traditional IRA ••8918 show as "Fees & Interest". Cause: the rule only turned income-type rows in investment accounts into Investing; fees, taxes, buys and anything matched by a merchant rule kept their spending category. Rule from Carlos: everything in an investment account (IRA, 401(k), brokerage, Cash Management, CDs once item 2 lands) is Investing, never spending or income. Apply to new syncs and fix existing rows once on both phones; keep categories set by hand.
 
 ## Later
 
