@@ -484,6 +484,7 @@ td.ds{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #s-sync,#s-import,#acctcard,#s-rules,#s-look,#s-data,#s-help{scroll-margin-top:76px}
 .ivst{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:14px 16px;margin-top:6px}.ivst>div{min-width:0}.ivst small{display:block;color:var(--mute);font-size:12px;font-weight:650;letter-spacing:.02em;margin-bottom:2px}.ivst b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;display:block;overflow-wrap:anywhere}.ivnote{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--mute)}.rdyc{color:var(--good)}.rdyv{font-size:22px;font-weight:800;color:var(--good);font-variant-numeric:tabular-nums}.rdy .ivbar i{background:#10b981}.ivl2{margin-top:8px}.ivr2{padding:11px 6px;border-top:1px solid var(--line);border-radius:10px}.ivr2:first-child{border-top:0}.ivr2.go{cursor:pointer;transition:background .12s}.ivr2.go:hover{background:var(--soft)}.ivr2.go:focus-visible{outline:2px solid var(--brand)}.ivr2a{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.ivr2a b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.ivr2a span{font-weight:800;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap;flex:none}.ivr2b{display:flex;justify-content:space-between;gap:10px;margin-top:3px;font-size:12.5px;color:var(--mute)}.ivr2b em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.ivr2b span{color:var(--good);font-weight:700;white-space:nowrap}
 .gdsh{margin:0 0 12px}.gdsh label{display:block;font-size:12.5px;color:var(--mute);margin:0 0 4px}.gdshr{display:flex;gap:8px}.gdshr input{flex:1;min-width:0}
+.txsplit{margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.txsplit summary{cursor:pointer;font-weight:700;font-size:14px}.txsplit[open] summary{margin-bottom:8px}.txsplit label{margin-bottom:10px}.txsplit.on{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .ivedb{align-self:center}.ivedh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:-4px 4px 10px}.ivlist.ived>section{position:relative;padding-left:58px}.ivgrip{position:absolute;left:12px;top:12px;width:38px;height:38px;border:0;border-radius:11px;background:var(--track);color:var(--mute);font-size:19px;line-height:1;cursor:grab;touch-action:none;display:grid;place-items:center}.ivgrip:focus-visible{outline:2px solid var(--brand)}.ivlist>section.dragging{position:relative;z-index:6;box-shadow:0 18px 40px -12px rgba(15,18,50,.4);cursor:grabbing}
 .ivk{font-size:12px;font-weight:700;color:var(--good);margin-top:3px}
 .invtot{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin:2px 0 8px;font-variant-numeric:tabular-nums}.invv{font-variant-numeric:tabular-nums;font-size:17px}
@@ -856,9 +857,10 @@ html,body{touch-action:pan-x pan-y}
 <!--PDFJS_WORKER-->
 <script>
 // ==CORE START==
-const CATS=['Groceries','Dining','Transport','Gas','Shopping','Bills & Utilities','Housing','Health','Entertainment','Subscriptions','Travel & Vacation','Pets','Personal Care','Kids & Family','Education','Gifts & Charity','Cash & ATM','Fees & Interest','Income','Interest','Transfer','Lending & paybacks','Investing','Other'];
+const CATS=['Groceries','Dining','Transport','Gas','Shopping','Bills & Utilities','Housing','Health','Entertainment','Subscriptions','Travel & Vacation','Pets','Personal Care','Kids & Family','Education','Gifts & Charity','Cash & ATM','Fees & Interest','Income','Interest','Transfer','Lending & paybacks','Work reimbursement','Investing','Other'];
 // Lending & paybacks: money you lend (paying for someone) and money they pay back. Neither spending nor income; over time it nets to what is still owed.
-const EXCLUDED=['Transfer','Lending & paybacks','Investing'];
+// Work reimbursement: work costs you paid and the money your employer pays back. Neither spending nor income either.
+const EXCLUDED=['Transfer','Lending & paybacks','Work reimbursement','Investing'];
 // money coming in: paychecks and other income, and interest (kept as its own category so it can be told apart)
 const isInc=c=>c==='Income'||c==='Interest';
 
@@ -1756,7 +1758,7 @@ let LAST_LEN=0,DATA_V=0,DIRTY=false,MY_AT=0,BOOT_UNTIL=Infinity,USER_ACTED=false
 ['pointerdown','keydown','input','change','drop'].forEach(t=>window.addEventListener(t,()=>{USER_ACTED=true;},{capture:true,passive:true}));
 const otherAt=()=>{try{return +localStorage.getItem('hb-at')||0;}catch(e){return 0;}};
 function staleTab(){if(otherAt()>MY_AT){SAVE_BLOCK=true;saveWarn('tab');return true;}return false;}
-function save(){DATA_V++;DIRTY=true;clearTimeout(saveT);saveT=setTimeout(persist,200);}
+function save(){if(UI.stale) return;DATA_V++;DIRTY=true;clearTimeout(saveT);saveT=setTimeout(persist,200);}
 let SAVE_BLOCK=false;
 async function persist(){
   if(SAVE_BLOCK||staleTab()) return;
@@ -1982,12 +1984,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')mpClose();});
 function monthPicker(){
   return '<div class="mp"><button class="btn ghost" data-act="mstep" data-n="-1" aria-label="Previous month">‹</button>'+mpHTML('d')+'<button class="btn ghost" data-act="mstep" data-n="1" aria-label="Next month">›</button></div>';
 }
-const CATCOL={'Lending & paybacks':'#d97706',Groceries:'#10b981',Dining:'#f97316',Transport:'#3b82f6',Gas:'#eab308',Shopping:'#ec4899','Bills & Utilities':'#06b6d4',Housing:'#8b5cf6',Health:'#ef4444',Entertainment:'#a855f7',Subscriptions:'#6366f1','Travel & Vacation':'#14b8a6',Pets:'#d97706','Personal Care':'#f472b6','Kids & Family':'#38bdf8',Education:'#4f46e5','Gifts & Charity':'#ef4444','Cash & ATM':'#84cc16','Fees & Interest':'#ef4444',Income:'#22c55e',Interest:'#0d9488',Transfer:'#94a3b8',Investing:'#0ea5e9',Other:'#a1a1aa',Uncategorized:'#cbd5e1'};
-const CATIC={Groceries:'🛒',Dining:'🍽️','Transport':'🚌',Gas:'⛽',Shopping:'🛍️','Bills & Utilities':'💡',Housing:'🏠',Health:'🩺',Entertainment:'🎬',Subscriptions:'🔁','Travel & Vacation':'✈️',Pets:'🐾','Personal Care':'💈','Kids & Family':'🧸',Education:'🎓','Gifts & Charity':'🎁','Cash & ATM':'💵','Fees & Interest':'🧾',Income:'💰',Interest:'🏦',Transfer:'🔄',Investing:'📈',Other:'✨',Uncategorized:'❔'};
+const CATCOL={'Lending & paybacks':'#d97706','Work reimbursement':'#0891b2',Groceries:'#10b981',Dining:'#f97316',Transport:'#3b82f6',Gas:'#eab308',Shopping:'#ec4899','Bills & Utilities':'#06b6d4',Housing:'#8b5cf6',Health:'#ef4444',Entertainment:'#a855f7',Subscriptions:'#6366f1','Travel & Vacation':'#14b8a6',Pets:'#d97706','Personal Care':'#f472b6','Kids & Family':'#38bdf8',Education:'#4f46e5','Gifts & Charity':'#ef4444','Cash & ATM':'#84cc16','Fees & Interest':'#ef4444',Income:'#22c55e',Interest:'#0d9488',Transfer:'#94a3b8',Investing:'#0ea5e9',Other:'#a1a1aa',Uncategorized:'#cbd5e1'};
+const CATIC={Groceries:'🛒',Dining:'🍽️','Transport':'🚌',Gas:'⛽',Shopping:'🛍️','Bills & Utilities':'💡',Housing:'🏠',Health:'🩺',Entertainment:'🎬',Subscriptions:'🔁','Travel & Vacation':'✈️',Pets:'🐾','Personal Care':'💈','Kids & Family':'🧸',Education:'🎓','Gifts & Charity':'🎁','Cash & ATM':'💵','Fees & Interest':'🧾',Income:'💰',Interest:'🏦',Transfer:'🔄','Work reimbursement':'💼',Investing:'📈',Other:'✨',Uncategorized:'❔'};
 const CATPAL=['#0ea5e9','#f59e0b','#10b981','#ec4899','#8b5cf6','#14b8a6','#f97316','#6366f1'];
 const catColor=c=>CATCOL[c]||CATPAL[[...String(c)].reduce((a,ch)=>a+ch.charCodeAt(0),0)%CATPAL.length];
 const catIcon=c=>CATIC[c]||String(c||'?').trim().charAt(0).toUpperCase();
-const CATSVG={"Lending & paybacks":"<path d=\"M7 7h11l-3-3\"/><path d=\"M17 17H6l3 3\"/>","Bills & Utilities":"<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>","Cash & ATM":"<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><line x1=\"6\" y1=\"12\" x2=\"6.01\" y2=\"12\"/><line x1=\"18\" y1=\"12\" x2=\"18.01\" y2=\"12\"/>","Dining":"<path d=\"M18 3v18\"/><path d=\"M18 3a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3\"/><path d=\"M6 3v7a3 3 0 0 0 3 3v8\"/><path d=\"M6 3v4\"/><path d=\"M9 3v4\"/>","Education":"<path d=\"M22 10L12 4 2 10l10 6 10-6z\"/><path d=\"M6 12.4V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.6\"/><path d=\"M22 10v6\"/>","Entertainment":"<path d=\"M4 11h16v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8z\"/><path d=\"M4 11V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6\"/><path d=\"M4 7h16\"/><path d=\"M8 3l2 4\"/><path d=\"M14 3l2 4\"/>","Fees & Interest":"<line x1=\"19\" y1=\"5\" x2=\"5\" y2=\"19\"/><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\"/>","Gas":"<path d=\"M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17\"/><path d=\"M3 22h12\"/><path d=\"M6 8h6\"/><path d=\"M15 11l3-2a1.5 1.5 0 0 1 2.2 1.3v6.4a1.5 1.5 0 0 1-2.2 1.3L15 16\"/>","Gifts & Charity":"<polyline points=\"20 12 20 22 4 22 4 12\"/><rect x=\"2\" y=\"7\" width=\"20\" height=\"5\"/><line x1=\"12\" y1=\"22\" x2=\"12\" y2=\"7\"/><path d=\"M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z\"/><path d=\"M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z\"/>","Groceries":"<path d=\"M3 9h18v2H3z\"/><path d=\"M5 11l1.5 8.5a2 2 0 0 0 2 1.5h7a2 2 0 0 0 2-1.5L19 11\"/><path d=\"M9 9V6a3 3 0 0 1 6 0v3\"/>","Health":"<path d=\"M19 4.41a5.5 5.5 0 0 0-7.78 0L12 3.63l-.22-.22a5.5 5.5 0 0 0-7.78 7.78l.22.22L12 19.17l7.78-7.76.22-.22a5.5 5.5 0 0 0 0-7.78z\"/><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"14\"/><line x1=\"9\" y1=\"11\" x2=\"15\" y2=\"11\"/>","Housing":"<path d=\"M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><polyline points=\"9 22 9 12 15 12 15 22\"/>","Income":"<polyline points=\"8 12 12 16 16 12\"/><line x1=\"12\" y1=\"2\" x2=\"12\" y2=\"16\"/><path d=\"M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4\"/>","Investing":"<polyline points=\"23 6 13.5 15.5 8.5 10.5 1 18\"/><polyline points=\"17 6 23 6 23 12\"/>","Kids & Family":"<path d=\"M9 3h6v3H9z\"/><path d=\"M10 6v3h4V6\"/><path d=\"M7 9h10v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9z\"/><line x1=\"7\" y1=\"13\" x2=\"17\" y2=\"13\"/>","Other":"<circle cx=\"12\" cy=\"12\" r=\"1.5\"/><circle cx=\"19\" cy=\"12\" r=\"1.5\"/><circle cx=\"5\" cy=\"12\" r=\"1.5\"/>","Personal Care":"<circle cx=\"6\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><line x1=\"20\" y1=\"4\" x2=\"8.12\" y2=\"15.88\"/><line x1=\"14.47\" y1=\"14.47\" x2=\"20\" y2=\"20\"/><line x1=\"8.12\" y1=\"8.12\" x2=\"12\" y2=\"12\"/>","Pets":"<path d=\"M12 10c-1.5 0-3 1.5-3 3.5 0 2 1.5 3.5 3 3.5s3-1.5 3-3.5c0-2-1.5-3.5-3-3.5z\"/><circle cx=\"7\" cy=\"9\" r=\"2\"/><circle cx=\"17\" cy=\"9\" r=\"2\"/><circle cx=\"4\" cy=\"14\" r=\"1.5\"/><circle cx=\"20\" cy=\"14\" r=\"1.5\"/>","Shopping":"<path d=\"M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z\"/><line x1=\"3\" y1=\"6\" x2=\"21\" y2=\"6\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>","Subscriptions":"<path d=\"M21.5 2v6h-6\"/><path d=\"M2.5 22v-6h6\"/><path d=\"M2 11.5a10 10 0 0 1 18.8-4.3L21.5 8\"/><path d=\"M22 12.5a10 10 0 0 1-18.8 4.3L2.5 16\"/>","Transfer":"<polyline points=\"17 11 21 7 17 3\"/><line x1=\"21\" y1=\"7\" x2=\"9\" y2=\"7\"/><polyline points=\"7 13 3 17 7 21\"/><line x1=\"3\" y1=\"17\" x2=\"15\" y2=\"17\"/>","Transport":"<path d=\"M19 17h2V9a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8h2\"/><circle cx=\"7.5\" cy=\"17.5\" r=\"1.5\"/><circle cx=\"16.5\" cy=\"17.5\" r=\"1.5\"/><path d=\"M5 12h14\"/><path d=\"M7 7l1.5-3.5h7L17 7\"/>","Travel & Vacation":"<path d=\"M17.8 19.2L16 11l3.5-3.5a2.12 2.12 0 0 0-3-3L13 8 4.8 6.2a1 1 0 0 0-1.1.4l-1 1.5a1 1 0 0 0 .2 1.3l5.8 4.6-3.7 3.7-2.3-.6a1 1 0 0 0-1 .3l-.6.8a.5.5 0 0 0 .4.8l3 1.2 1.2 3a.5.5 0 0 0 .8.4l.8-.6a1 1 0 0 0 .3-1l-.6-2.3 3.7-3.7 4.6 5.8a1 1 0 0 0 1.3.2l1.5-1a1 1 0 0 0 .4-1.1z\"/>","Uncategorized":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><line x1=\"12\" y1=\"17\" x2=\"12.01\" y2=\"17\"/>"};
+const CATSVG={"Lending & paybacks":"<path d=\"M7 7h11l-3-3\"/><path d=\"M17 17H6l3 3\"/>","Work reimbursement":"<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2\"/><path d=\"M2 13h20\"/>","Bills & Utilities":"<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>","Cash & ATM":"<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><line x1=\"6\" y1=\"12\" x2=\"6.01\" y2=\"12\"/><line x1=\"18\" y1=\"12\" x2=\"18.01\" y2=\"12\"/>","Dining":"<path d=\"M18 3v18\"/><path d=\"M18 3a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3\"/><path d=\"M6 3v7a3 3 0 0 0 3 3v8\"/><path d=\"M6 3v4\"/><path d=\"M9 3v4\"/>","Education":"<path d=\"M22 10L12 4 2 10l10 6 10-6z\"/><path d=\"M6 12.4V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.6\"/><path d=\"M22 10v6\"/>","Entertainment":"<path d=\"M4 11h16v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8z\"/><path d=\"M4 11V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6\"/><path d=\"M4 7h16\"/><path d=\"M8 3l2 4\"/><path d=\"M14 3l2 4\"/>","Fees & Interest":"<line x1=\"19\" y1=\"5\" x2=\"5\" y2=\"19\"/><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\"/>","Gas":"<path d=\"M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17\"/><path d=\"M3 22h12\"/><path d=\"M6 8h6\"/><path d=\"M15 11l3-2a1.5 1.5 0 0 1 2.2 1.3v6.4a1.5 1.5 0 0 1-2.2 1.3L15 16\"/>","Gifts & Charity":"<polyline points=\"20 12 20 22 4 22 4 12\"/><rect x=\"2\" y=\"7\" width=\"20\" height=\"5\"/><line x1=\"12\" y1=\"22\" x2=\"12\" y2=\"7\"/><path d=\"M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z\"/><path d=\"M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z\"/>","Groceries":"<path d=\"M3 9h18v2H3z\"/><path d=\"M5 11l1.5 8.5a2 2 0 0 0 2 1.5h7a2 2 0 0 0 2-1.5L19 11\"/><path d=\"M9 9V6a3 3 0 0 1 6 0v3\"/>","Health":"<path d=\"M19 4.41a5.5 5.5 0 0 0-7.78 0L12 3.63l-.22-.22a5.5 5.5 0 0 0-7.78 7.78l.22.22L12 19.17l7.78-7.76.22-.22a5.5 5.5 0 0 0 0-7.78z\"/><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"14\"/><line x1=\"9\" y1=\"11\" x2=\"15\" y2=\"11\"/>","Housing":"<path d=\"M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><polyline points=\"9 22 9 12 15 12 15 22\"/>","Income":"<polyline points=\"8 12 12 16 16 12\"/><line x1=\"12\" y1=\"2\" x2=\"12\" y2=\"16\"/><path d=\"M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4\"/>","Investing":"<polyline points=\"23 6 13.5 15.5 8.5 10.5 1 18\"/><polyline points=\"17 6 23 6 23 12\"/>","Kids & Family":"<path d=\"M9 3h6v3H9z\"/><path d=\"M10 6v3h4V6\"/><path d=\"M7 9h10v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9z\"/><line x1=\"7\" y1=\"13\" x2=\"17\" y2=\"13\"/>","Other":"<circle cx=\"12\" cy=\"12\" r=\"1.5\"/><circle cx=\"19\" cy=\"12\" r=\"1.5\"/><circle cx=\"5\" cy=\"12\" r=\"1.5\"/>","Personal Care":"<circle cx=\"6\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><line x1=\"20\" y1=\"4\" x2=\"8.12\" y2=\"15.88\"/><line x1=\"14.47\" y1=\"14.47\" x2=\"20\" y2=\"20\"/><line x1=\"8.12\" y1=\"8.12\" x2=\"12\" y2=\"12\"/>","Pets":"<path d=\"M12 10c-1.5 0-3 1.5-3 3.5 0 2 1.5 3.5 3 3.5s3-1.5 3-3.5c0-2-1.5-3.5-3-3.5z\"/><circle cx=\"7\" cy=\"9\" r=\"2\"/><circle cx=\"17\" cy=\"9\" r=\"2\"/><circle cx=\"4\" cy=\"14\" r=\"1.5\"/><circle cx=\"20\" cy=\"14\" r=\"1.5\"/>","Shopping":"<path d=\"M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z\"/><line x1=\"3\" y1=\"6\" x2=\"21\" y2=\"6\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>","Subscriptions":"<path d=\"M21.5 2v6h-6\"/><path d=\"M2.5 22v-6h6\"/><path d=\"M2 11.5a10 10 0 0 1 18.8-4.3L21.5 8\"/><path d=\"M22 12.5a10 10 0 0 1-18.8 4.3L2.5 16\"/>","Transfer":"<polyline points=\"17 11 21 7 17 3\"/><line x1=\"21\" y1=\"7\" x2=\"9\" y2=\"7\"/><polyline points=\"7 13 3 17 7 21\"/><line x1=\"3\" y1=\"17\" x2=\"15\" y2=\"17\"/>","Transport":"<path d=\"M19 17h2V9a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8h2\"/><circle cx=\"7.5\" cy=\"17.5\" r=\"1.5\"/><circle cx=\"16.5\" cy=\"17.5\" r=\"1.5\"/><path d=\"M5 12h14\"/><path d=\"M7 7l1.5-3.5h7L17 7\"/>","Travel & Vacation":"<path d=\"M17.8 19.2L16 11l3.5-3.5a2.12 2.12 0 0 0-3-3L13 8 4.8 6.2a1 1 0 0 0-1.1.4l-1 1.5a1 1 0 0 0 .2 1.3l5.8 4.6-3.7 3.7-2.3-.6a1 1 0 0 0-1 .3l-.6.8a.5.5 0 0 0 .4.8l3 1.2 1.2 3a.5.5 0 0 0 .8.4l.8-.6a1 1 0 0 0 .3-1l-.6-2.3 3.7-3.7 4.6 5.8a1 1 0 0 0 1.3.2l1.5-1a1 1 0 0 0 .4-1.1z\"/>","Uncategorized":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><line x1=\"12\" y1=\"17\" x2=\"12.01\" y2=\"17\"/>"};
 const catSvg=c=>CATSVG[c]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+CATSVG[c]+'</svg>':'';
 const avHTML=c=>'<span class="av" style="color:'+catColor(c)+';background:color-mix(in srgb,'+catColor(c)+' 17%,var(--card))"'+(CATSVG[c]?'':' data-l="1"')+' aria-hidden="true">'+(CATSVG[c]?catSvg(c):'<b>'+esc(catIcon(c))+'</b>')+'</span>\n'
 function emptyHTML(){
@@ -2067,6 +2069,8 @@ function fixAcctTypes(){
     if(['savings','other','checking'].includes(a.type)&&PLANRE.test(a.name||'')&&!/health savings|\bhsa\b/i.test(a.name||'')) to='brokerage';
     else if(a.type==='other'&&a.ref){const g=R.filter(r=>slug(r.id)===a.ref).map(r=>sfType(((r.org&&r.org.name)||O[r.id]||'')+' '+r.name)).filter(t=>t!=='other');if(g.length) to=g.includes('savings')?'savings':g[0];}
     if(to&&to!==a.type){dlog('app','Account type fixed',{name:a.name,from:a.type,to});a.type=to;n++;}a.tyFix=1;}
+  // CDs moved to Investments (once per account; a type you set yourself afterwards is kept)
+  for(const a of S.accounts){if(a.cdFix||a.closed) continue;if(CDRE.test(a.name||'')&&['savings','checking','other'].includes(a.type)){dlog('app','CD moved to Investments',{name:a.name,from:a.type});a.type='brokerage';n++;}a.cdFix=1;}
   return n;
 }
 // "THE DEPOSITORY TRUST & CLEARING CORPORATION 401(K) SAVINGS PLAN" → "DTCC 401(k)", plus the owner when the bank login names one
@@ -2122,6 +2126,12 @@ function mergeMovedFeeds(){
     S.accounts=S.accounts.filter(a=>a!==old);if(UI.impAcct===old.id)UI.impAcct=keep.id;
     dlog('accounts','Merged an account that moved banks',{removed:old.name,kept:keep.name,sameRows:gone.size});n++;
   }
+  // a CD with no positions from the bank: show it as one CD position worth its balance, so it isn't counted as cash ready to invest
+  for(const a of S.accounts){if(a.type!=='brokerage'||!a.sf||a.closed||!CDRE.test(a.name||'')) continue;const H=(S.holdings=S.holdings||{})[a.sf],b=S.balSf&&S.balSf[a.sf];
+    if(H&&H.length&&!H.every(h=>h.syn)) continue;if(!b||!(b.v>0)){if(H&&H.length){delete S.holdings[a.sf];n++;}continue;}
+    if(!H||!H.length||Math.abs((H[0].value||0)-b.v)>=0.005){S.holdings[a.sf]=[{sym:'',desc:'Certificate of Deposit',shares:1,price:b.v,value:b.v,cost:null,syn:1}];n++;}}
+  // everything in an investment account is Investing: buys, sells, dividends, fees, foreign tax, transfers in and out
+  {const BR=new Set(S.accounts.filter(a=>a.type==='brokerage').map(a=>a.id));for(const t of S.txns){if(BR.has(t.acct)&&t.cat!=='Investing'){t.cat='Investing';delete t.sub;n++;}}}
   if(n) UI.mdc={};return n;
 }
 function stmtTwins(a,sfId){
@@ -4182,19 +4192,32 @@ function openSheet(cat){
 const subList=cat=>{const set=new Set(S.subs[cat]||[]);S.txns.forEach(t=>{if(t.cat===cat&&t.sub)set.add(t.sub);});return [...set].sort();};
 const subOpts=cat=>subList(cat).map(x=>'<option value="'+esc(x)+'">').join('');
 const GROUP_NAMES=()=>GROUPS.map(g=>g[0]).concat(['Other']);
+// an investment account (IRA, 401(k), brokerage, Cash Management, CD): everything in it is Investing
+const isInvAcct=id=>{const a=S.accounts.find(x=>x.id===id);return !!a&&a.type==='brokerage';};
+// split one transaction in two: the part you split off gets its own category (e.g. the work reimbursement inside a payout),
+// the rest keeps the original. The bank's row stays one row; the parts always add up to it.
+function splitHTML(t){
+  const p=t.splitOf?S.txns.find(x=>x.id===t.splitOf):t,kids=p?S.txns.filter(x=>x.splitOf===p.id):[];
+  if(p&&kids.length) return '<div class="txsplit on"><p class="sub" style="margin:0">'+(t.splitOf?'Split off a '+fmt(p.orig!=null?p.orig:p.amount)+' transaction.':'Split: '+kids.map(k=>fmt(k.amount)+' as '+esc(k.cat)).join(', ')+'. The rest ('+fmt(p.amount)+') stays here. Bank amount: '+fmt(p.orig!=null?p.orig:p.amount)+'.')+'</p><button class="btn ghost small" data-act="txunsplit" data-id="'+esc(p.id)+'">Undo split</button></div>';
+  if(Math.abs(t.amount)<0.02) return '';
+  return '<details class="txsplit"><summary>Split this transaction</summary><label>Amount to split off<input id="txSplitAmt" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="e.g. 400" autocomplete="off"></label>'
+    +'<label>Category for that part<select id="txSplitCat">'+catOpts(t.amount>0?'Work reimbursement':t.cat)+'</select></label>'
+    +'<p class="sub" style="margin:0 0 8px">The rest stays as '+esc(t.cat)+'. Up to '+fmt(Math.abs(t.amount)-0.01).replace('-','')+'.</p><button class="btn small" data-act="txsplit" data-id="'+esc(t.id)+'">Split</button></details>';
+}
 function openTx(id){
   const t=S.txns.find(x=>x.id===id);if(!t) return;
   const mk=merchantKey(t.desc),sim=mk.length>=3?S.txns.filter(x=>x.id!==id&&merchantKey(x.desc)===mk&&(x.amount>0)===(t.amount>0)).length:0;
-  const el=$('#dlg'),custom=!['Uncategorized','Income','Interest','Transfer','Investing'].includes(t.cat)&&groupOf(t.cat)==='Other';
+  const el=$('#dlg'),custom=!['Uncategorized','Income','Interest'].concat(EXCLUDED).includes(t.cat)&&groupOf(t.cat)==='Other',INV=isInvAcct(t.acct);
   el.innerHTML='<div class="dlgbox sheet" role="dialog" aria-modal="true"><h3>'+esc(t.desc)+'</h3><p class="sub">'+niceDay(t.date)+' · '+esc(acctName(t.acct))+' · '+fmt(t.amount)+'</p>'
    +(t.payee||t.memo||t.td?'<p class="sub txx">'+[t.td?'Bought '+niceDay(t.td)+' · posted '+niceDay(t.date):'',t.payee?'Payee: '+esc(t.payee):'',t.memo?'Memo: '+esc(t.memo):''].filter(Boolean).join('<br>')+'</p>':'')
    +'<label>Note<input id="txNick" type="text" value="'+esc(t.nick||'')+'" placeholder="e.g. Split with a friend, they paid me back" maxlength="140" autocomplete="off"><small class="sub" style="display:block;margin-top:4px;font-weight:500">Shows next to this transaction in Activity. The bank\'s name for it stays the same.</small></label>'
-   +'<label>Category<select id="txCat" data-chg="txcat">'+catOpts(t.cat)+'<option value="__new__">+ New category…</option></select></label>'
+   +(INV?'<label>Category<select id="txCat" disabled>'+catOpts('Investing')+'</select><small class="sub" style="display:block;margin-top:4px;font-weight:500">Everything in an investment account counts as Investing, never spending or income.</small></label>':'<label>Category<select id="txCat" data-chg="txcat">'+catOpts(t.cat)+'<option value="__new__">+ New category…</option></select></label>')
    +'<div id="txNewBox" hidden><label>New category name<input type="text" id="txNewCat" placeholder="e.g. Taxes" maxlength="40" autocomplete="off"></label></div>'
    +'<label>Subcategory (optional)<input id="txSub" type="text" list="subList" value="'+esc(t.sub||'')+'" placeholder="e.g. Air travel" autocomplete="off"></label><datalist id="subList">'+subOpts(t.cat)+'</datalist>'
    +'<div id="txGrpBox"'+(custom?'':' hidden')+'><label>Group for this category<select id="txGrp">'+GROUP_NAMES().map(g=>'<option'+(g===groupOf(t.cat)?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label></div>'
    +(t.amount>0?'<label>Income source (optional)<input id="txInc" type="text" value="'+esc(t.inc||'')+'" placeholder="'+esc(incomeSource(Object.assign({},t,{inc:''})))+'" autocomplete="off"></label>':'')
-   +(sim?'<label class="chk"><input type="checkbox" id="txAll">Apply to '+sim+' similar “'+esc(mk)+'” and future imports</label>':'<label class="chk"><input type="checkbox" id="txAll" checked>Also use for future “'+esc(mk)+'” imports</label>')
+   +(INV?'':splitHTML(t))
+   +(INV||t.splitOf?'':sim?'<label class="chk"><input type="checkbox" id="txAll">Apply to '+sim+' similar “'+esc(mk)+'” and future imports</label>':'<label class="chk"><input type="checkbox" id="txAll" checked>Also use for future “'+esc(mk)+'” imports</label>')
    +'<div class="row"><button class="btn" data-act="txsave" data-id="'+esc(id)+'">Save</button><button class="btn ghost" data-act="bdclose">Close</button></div></div>';
   el.classList.add('show');
 }
@@ -4365,7 +4388,10 @@ function sfCardHTML(){
   if(!SF.access) return hd+'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Pulls new transactions straight from your banks with SimpleFIN. <a href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Create a setup token</a>, then paste it here.</p></details><div class="row"><input type="text" id="sfToken" placeholder="Paste setup token" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" data-act="sfconnect">Connect</button></div><p class="sub" style="margin:10px 0 0">The access link stays in this browser and is never exported.</p></section>';
   return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Connected'+(SF.last?' · synced '+new Date(SF.last*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</p><div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.89.2';
+const APP_VERSION='1.90.0';
+// an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
+{const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
+ if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}
 {const v=document.getElementById('ver');if(v)v.textContent='v'+APP_VERSION;}
 function rawCardHTML(){
   const R=S.sfRaw;if(!R||!R.length)return '';
@@ -4769,13 +4795,15 @@ function autoCat(desc,amount,acctId){
   const A=S.accounts.find(a=>a.id===acctId);
   // money arriving on a loan pays the loan down. It is a move between your accounts, never income or spending.
   if(A&&A.type==='loan'&&amount>0) return 'Transfer';
+  // everything in an investment account (IRA, 401(k), brokerage, Cash Management, CD) is Investing, never spending or income
+  if(A&&A.type==='brokerage') return 'Investing';
   let c=categorize(desc,amount,S.rules);
   // Venmo / Zelle / Cash App: money to or from a person could be a gift, a bill split or a payback. Leave it for you to decide,
   // unless one of your rules covers it or it is plainly a move between your own accounts (cash out, transfer to bank).
   if(P2P_RE.test(desc||'')&&!(S.rules||[]).some(r=>r.match&&normMatch(desc).includes(r.match))) return P2P_OWN.test(desc||'')?'Transfer':'Uncategorized';
   if(c==='Uncategorized'||(c==='Income'&&amount>0)){const l=learnedCat(desc,amount);if(l) c=l;}
   if(A&&A.type==='brokerage'&&isInc(c)) c='Investing';
-  if(isGigPay(desc,amount,A)&&!isInc(c)&&!['Transfer','Investing','Lending & paybacks'].includes(c)) c='Income';
+  if(isGigPay(desc,amount,A)&&!isInc(c)&&!['Transfer','Investing','Lending & paybacks','Work reimbursement'].includes(c)) c='Income';
   if(A&&A.type==='credit'&&c==='Income'&&amount>0&&!/pay ?yourself ?back/i.test(desc)&&!(S.rules||[]).some(r=>r.cat==='Income'&&normMatch(desc).includes(r.match))) c='Uncategorized'; // a credit on a card is a refund or cashback, not pay: let the user decide
   return c;
 }
@@ -5116,8 +5144,10 @@ function healthCardHTML(h){
    +(n?(onlyOld?'':'<ul class="hcl">'+h.issues.map(x=>'<li><span class="hcn"><b>'+esc(x.bank)+'</b>'+(x.n>1?' <span class="mute">· '+x.n+' accounts</span>':'')+'</span><span class="hchipx warn">'+esc(x.why)+'</span></li>').join('')+'</ul>')
      +'<div class="row hca">'+(onlyOld?'<button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><span class="sub">Your banks have not been checked from this device since then.</span>':'<a class="btn small" href="https://bridge.simplefin.org" target="_blank" rel="noopener">Fix at SimpleFIN '+EXTI+'</a><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button>')+'</div>':'')+'</div>';
 }
+// a certificate of deposit counts as an investment
+const CDRE=/\bcd\b|certificate of deposit|share certificate/i;
 const PLANRE=/\b(ira|roth|401\s*\(?k\)?|403\s*\(?b\)?|457(\s*\(?b\)?)?|retirement)(?![a-z])/i;
-const sfType=s=>{s=String(s).replace(/credit union/ig,'cu');return LOANRE.test(s)?'loan':PLANRE.test(s)&&!/health savings|\bhsa\b/i.test(s)?'brokerage':/saving|money market|\bcd\b|certificate/i.test(s)?'savings':/check|debit/i.test(s)?'checking':/credit|card|visa|mastercard|amex|freedom|sapphire/i.test(s)?'credit':/\b(ira|401k?|403b?|roth|brokerage|invest\w*|retire\w*|stock)\b/i.test(s)?'brokerage':'other';};
+const sfType=s=>{s=String(s).replace(/credit union/ig,'cu');return LOANRE.test(s)?'loan':PLANRE.test(s)&&!/health savings|\bhsa\b/i.test(s)?'brokerage':CDRE.test(s)?'brokerage':/saving|money market|\bcd\b|certificate/i.test(s)?'savings':/check|debit/i.test(s)?'checking':/credit|card|visa|mastercard|amex|freedom|sapphire/i.test(s)?'credit':/\b(ira|401k?|403b?|roth|brokerage|invest\w*|retire\w*|stock)\b/i.test(s)?'brokerage':'other';};
 // A bank timestamp in seconds (milliseconds are tolerated). Anything that is not a real date between 1990 and a month from now is rejected.
 function sfDate(v){let ts=+v;if(!ts||!isFinite(ts))return null;if(ts>1e11)ts/=1000;const d=new Date(ts*1000);if(isNaN(d))return null;const y=d.getUTCFullYear();if(y<1990||ts>Date.now()/1000+30*86400)return null;return d.toISOString().slice(0,10);}
 function sfItems(j){
@@ -5159,11 +5189,11 @@ function sfPending(j){
 }
 // A synced row can differ by a day or in wording from the same row in a statement; pair those one-to-one by amount and date.
 function fuzzyPair(acct,rows,dupKeys,wantSf,only){
-  const keys=new Set(dupKeys||[]),pool=S.txns.filter(t=>t.acct===acct&&!!t.sf===!!wantSf&&(!only||only(t))),used=new Set(pool.filter(t=>keys.has(t.key)).map(t=>t.id)),fresh=[],matched=[],pairs=[];let dup=0;
+  const keys=new Set(dupKeys||[]),pool=S.txns.filter(t=>t.acct===acct&&!t.splitOf&&!!t.sf===!!wantSf&&(!only||only(t))),used=new Set(pool.filter(t=>keys.has(t.key)).map(t=>t.id)),fresh=[],matched=[],pairs=[];let dup=0;
   for(const r of rows){
     // same amount within 3 days; when several rows qualify, the one whose description shares a word wins
     const rd=dayNum(r.date),rw=new Set(normMatch(r.desc||'').split(' ').filter(w=>w.length>=4));let best=null,bd=9;
-    for(const t of pool){if(used.has(t.id)||Math.abs(t.amount-r.amount)>=0.005) continue;const dd=Math.abs(dayNum(t.date)-rd);if(dd>6) continue;
+    for(const t of pool){if(used.has(t.id)||Math.abs((t.orig!=null?t.orig:t.amount)-r.amount)>=0.005) continue;const dd=Math.abs(dayNum(t.date)-rd);if(dd>6) continue;
       const sw=normMatch(t.desc||'').split(' ').some(w=>rw.has(w));if(dd>3&&!sw) continue; // 4-6 days apart only when the wording agrees (a card charge the bank posts late)
       const sc=dd+(sw?0:0.5);if(sc<bd){best=t;bd=sc;}}
     if(best){used.add(best.id);dup++;matched.push(best);pairs.push([r,best]);}else fresh.push(r);
@@ -5554,6 +5584,20 @@ const ACT={
   async dbgcopy(){const r=await debugReport();try{await navigator.clipboard.writeText(JSON.stringify(r,null,1));toast('Debug log copied');}catch(e){toast('Copy was blocked. Use Download instead.');}},
   dbgclear(){dialog({msg:'Clear the debug log?',ok:'Clear',bad:true,onOk:()=>{DL.buf=[];kvSet('debuglog',[]);dlog('app','Log cleared');render();}});},
   txedit(el){openTx(el.dataset.id);},
+  txsplit(el){
+    const t=S.txns.find(x=>x.id===el.dataset.id);if(!t) return;
+    const a=Math.round((parseFloat(($('#txSplitAmt')||{}).value)||0)*100)/100,cat=($('#txSplitCat')||{}).value||'Uncategorized';
+    if(!(a>0)||a>=Math.abs(t.amount)-0.005){toast('Type an amount between $0.01 and '+fmt(Math.abs(t.amount)-0.01).replace('-',''));const i=$('#txSplitAmt');if(i) i.focus();return;}
+    const part=t.amount<0?-a:a;if(t.orig==null) t.orig=t.amount;t.amount=Math.round((t.amount-part)*100)/100;
+    const k={id:uid(),acct:t.acct,date:t.date,desc:t.desc,amount:part,cat,splitOf:t.id,man:1,key:(t.key||t.id)+'#split-'+Date.now().toString(36)};
+    if(t.sf) k.sf=t.sf;if(t.td) k.td=t.td;if(t.added) k.added=t.added;
+    S.txns.push(k);UI.mdc={};dlog('app','Transaction split',{part,cat});ACT.bdclose();save();render();toast('Split: '+fmt(part)+' as '+cat+', '+fmt(t.amount)+' stays as '+t.cat);
+  },
+  txunsplit(el){
+    const p=S.txns.find(x=>x.id===el.dataset.id);if(!p) return;const kids=S.txns.filter(x=>x.splitOf===p.id);
+    if(p.orig!=null) p.amount=p.orig;else p.amount=Math.round((p.amount+kids.reduce((a,k)=>a+k.amount,0))*100)/100;delete p.orig;
+    S.txns=S.txns.filter(x=>x.splitOf!==p.id);UI.mdc={};ACT.bdclose();save();render();toast('Split undone');
+  },
   txsave(el){
     const t=S.txns.find(x=>x.id===el.dataset.id);if(!t) return;
     let cat=$('#txCat').value;
@@ -5712,7 +5756,7 @@ if(!S.wB1){S.wB1=1;const W=S.widgets;if(W&&Array.isArray(W.hidden)&&W.hidden.inc
   if(n){dlog('app','Travel renamed to Travel & Vacation',{n});save();}})();
 if(!S.karV){S.karV=1;let n=0;for(const t of S.txns){if(t.man||!/karaoke/i.test(t.desc||'')||t.cat!=='Subscriptions') continue;t.cat='Entertainment';n++;}if(n){dlog('app','Karaoke moved to Entertainment',{n});save();}}if((S.hsaV||0)<2){S.hsaV=2;let n=0;for(const r of S.rules||[]){if(r.cat==='Transfer'&&r.match&&'current year individual contribution'.includes(r.match)&&r.match.length>=6){r.cat='Investing';n++;}}for(const t of S.txns){if(t.man||!/\b(individual|employer|hsa) contrib/i.test(t.desc||'')||t.cat==='Investing') continue;if((S.rules||[]).some(r=>r.match&&r.cat!=='Investing'&&normMatch(t.desc).includes(r.match))) continue;t.cat='Investing';n++;}if(n){dlog('app','HSA contributions set to Investing',{n});save();}}if(!S.lendV){S.lendV=1;let n=0;for(const t of S.txns){if(t.man||!/capital one transfer/i.test(t.desc||'')||t.cat==='Lending & paybacks') continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;t.cat='Lending & paybacks';n++;}if(n){dlog('app','Capital One transfers set to Lending & paybacks',{n});save();}}
 if(!S.p2pV){S.p2pV=1;let n=0;for(const t of S.txns){if(t.man||!P2P_RE.test(t.desc||'')||!['Transfer','Other'].includes(t.cat)) continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;const c=P2P_OWN.test(t.desc)?'Transfer':'Uncategorized';if(c!==t.cat){t.cat=c;n++;}}if(n){dlog('app','Venmo/Zelle payments set to review',{n});save();setTimeout(()=>toast(n+' Venmo/Zelle payment'+(n===1?' needs':'s need')+' a category. Tap Review uncategorized in Settings.'),1500);}}
-try{if(fixPlanAccounts()){save();render();}}catch(e){}try{findMovedFeeds(S.sfRaw);if(mergeMovedFeeds()){save();render();}}catch(e){dlog('app','Account merge failed',errInfo(e),'error');}if(!S.gigV){S.gigV=1;let n=0;for(const t of S.txns){if(t.man) continue;const A=S.accounts.find(a=>a.id===t.acct);if(isGigPay(t.desc,t.amount,A)&&!isInc(t.cat)&&!['Transfer','Investing','Lending & paybacks'].includes(t.cat)){t.cat='Income';delete t.sub;n++;}}if(n){UI.mdc={};dlog('app','Gig pay moved to Income',{n});save();render();}}if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
+try{if(fixPlanAccounts()){save();render();}}catch(e){}try{findMovedFeeds(S.sfRaw);if(mergeMovedFeeds()){save();render();}}catch(e){dlog('app','Account merge failed',errInfo(e),'error');}if(!S.gigV){S.gigV=1;let n=0;for(const t of S.txns){if(t.man) continue;const A=S.accounts.find(a=>a.id===t.acct);if(isGigPay(t.desc,t.amount,A)&&!isInc(t.cat)&&!['Transfer','Investing','Lending & paybacks','Work reimbursement'].includes(t.cat)){t.cat='Income';delete t.sub;n++;}}if(n){UI.mdc={};dlog('app','Gig pay moved to Income',{n});save();render();}}if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
 
 // swipe a banner sideways to dismiss it (touch or mouse); a small x shows on hover for desktop
 (function(){
@@ -5747,5 +5791,5 @@ try{if(fixPlanAccounts()){save();render();}}catch(e){}try{findMovedFeeds(S.sfRaw
 })();
 
 // installable web app: only when served over http(s), never from a local file
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').then(r=>{try{r.update();}catch(_){}}).catch(()=>{});}catch(_){}}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){if(UI.stale) setTimeout(()=>dialog({msg:'This is an older copy of HomeBudget (v'+APP_VERSION+'). You last used v'+UI.stale+'. Nothing you do here will be saved. Reload to get the newest version.',ok:'Reload',onOk:()=>location.reload()}),600);try{navigator.serviceWorker.register('sw.js').then(r=>{try{r.update();}catch(_){}}).catch(()=>{});}catch(_){}}
 </script>

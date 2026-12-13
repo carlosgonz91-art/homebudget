@@ -22,9 +22,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 Items picked for the next release. Numbered so they are easy to refer to.
 
-1. "Work reimbursement" category: counts as neither spending nor income. Also let one deposit be split, so the reimbursed part (about $400, inside an Instacart payout) is left out of income and the rest still counts.
-2. Account groups: certificates of deposit belong under Investments, not Cash. Example: "Certificate of Deposit ••6866" (Marcus CD, $38,813) shows under Cash on Carlos's phone (v1.89.2). Rule for every phone: CD accounts (name or bank says CD / certificate) go to Investments, including on a first sync; fix the ones already in Cash once, and keep any type set by hand afterwards. HSA stays under Cash. Fidelity Cash Management ••8750 is already right.
-3. Bug: activity in investment accounts still counts as spending. Example (Hannah, Dec 7): "FEE CHARGED TOYOTA MOTOR" -$0.09 and "FOREIGN TAX PAID TOYOTA MO..." -$1.44 in Traditional IRA ••8918 show as "Fees & Interest". Cause: the rule only turned income-type rows in investment accounts into Investing; fees, taxes, buys and anything matched by a merchant rule kept their spending category. Rule from Carlos: everything in an investment account (IRA, 401(k), brokerage, Cash Management, CDs once item 2 lands) is Investing, never spending or income. Apply to new syncs and fix existing rows on both phones, including rows categorized by hand.
+- _(empty)_
 
 ## Later
 
@@ -43,6 +41,7 @@ Logged but too vague to act on yet.
 Shipped items, newest first. Keep the version number so it is possible to trace when
 something changed.
 
+- v1.90.0: New "Work reimbursement" category (neither spending nor income). Split one transaction in two from its details (e.g. $400 reimbursement inside a payout); Undo split puts it back; statement imports still match the bank's full amount. CDs are investments: Marcus CD ••6866 moved to Investments on both phones, shows as a CD position (not cash ready to invest); new CDs land there on a first sync. Everything in an investment account is Investing (fees, foreign tax, buys, sells, transfers), on new syncs and existing rows, and the category is locked there. Offline fix: the app could open as a months-old saved copy (v1.30.0) when the network failed; the offline copy is now only the current version's, old saved copies under any name are deleted, and an older copy that still loads can't save and asks you to reload.
 - v1.89.2: 401(k) opening balances ("balanceForward") no longer count as income. The existing rows are removed and are not imported again.
 - v1.89.1: Fixed the savings account ending 7566 showing twice (Discover moved to Capital One and the bank sync sent both). The old Discover entry is folded into Capital One 360 and ignored from now on.
 - v1.89.0: First-sync account types fixed (Hannah's phone): 401(k)/403(b)/457/IRA/Roth are recognized before "savings", so the plans land in Investments; a bank with vaults (SoFi Savings) takes the type of its main account instead of Other. Accounts already set up wrong are fixed once; a type you change yourself afterwards is kept. 401(k)s get a short name ("DTCC 401(k) ••9525", plus the owner when the bank login names one) even without imported statements, and their contributions count as Investing. Budget logs: shared with everyone on the statements folder except you (owner included), sharing re-checked on every save, and a new "Also share Budget logs with" email box in Settings → Google Drive.
