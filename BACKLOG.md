@@ -31,6 +31,7 @@ Items picked for the next release. Numbered so they are easy to refer to.
    - Restore into a fresh install with no duplicates.
    - Location lost or not writable: tell the user and let them pick a new one. Never fail silently.
    - Never leave a broken or half-written backup if a save is interrupted (write fully, then swap; verify before replacing).
+   - Setup lets the user choose both: where it goes (Google Drive or this phone) and whether to include the statement PDFs (full restore, about 43 MB) or leave them out (smaller, faster). Both choices can be changed later in Settings.
    - Test: setup, repeated saves stay 1 file, restore on a fresh install, lost location. Short patch notes after.
    - Notes for the build: Google Drive works on every phone (update the same file in place; Drive only swaps in a new version once the upload finishes, so a crash leaves the old one intact; the PDFs need the large-file upload). Android Chrome can't let a web app pick and keep writing to a file of your choosing, so "on the phone" means the app's own storage there (survives restarts and updates, but not "clear site data" or uninstalling the browser). A real picked file works in desktop Chrome.
 
