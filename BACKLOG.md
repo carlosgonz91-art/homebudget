@@ -23,6 +23,7 @@ whether to fix it immediately. Do not decide that on your own.
 Items picked for the next release. Numbered so they are easy to refer to.
 
 1. Automatic statement import card: v1.93.0 hid the essentials. Show visibly that it's connected and which folder it watches, e.g. "Connected · Statements folder (link) · checked 9 h ago · 123 files". Status and folder are essential, not help text, so they don't go in the ⓘ.
+2. Rules: rename "Share rules" to "Export rules". It should work like the other exports: ask Google Drive folder or this device (the one save folder), with date, time and name in the file name. Import rules should also be able to pick a rules file from Google Drive, not only from the phone.
 
 ## Later
 
