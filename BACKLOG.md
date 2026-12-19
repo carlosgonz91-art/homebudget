@@ -37,7 +37,7 @@ Items picked for the next release. Numbered so they are easy to refer to.
 8. Import files box: rewrite "Add any mix of PDF statements, CSV and OFX/QFX files, as many as you like". Make it short and centered, e.g. "Add statements: PDF, CSV or OFX", and check that it looks good in the box at phone size. Also show that you can add several files at once with something visual (e.g. a stacked-files icon), not more words.
 9. Backup setup: let me pick my own folder (I keep other apps' backups there). Google Drive: folder picker. Phone: pick a folder if the phone allows it. If I don't pick one, create "HomeBudget backup" as now.
 10. Saving files (profile, debug log, Export for Claude, CSV): all go to one Google Drive folder that I pick and name once (or a default name, e.g. "HomeBudget"). File names must be unique (name + date/time) so nothing overwrites something else.
-11. Manual saves (Back up now, and any manual save of something that also backs up automatically): ask for the file name first, pre-filled. Keeping the name overwrites the automatic backup file. A new name makes a separate file, and the automatic backup keeps using its own file.
+11. Manual saves (Back up now, and any manual save of something that also backs up automatically): ask for the file name first, pre-filled. Keeping the name overwrites the automatic backup file. A new name makes a separate file, and the automatic backup keeps using its own file. The automatic backup always saves to its own file by itself. If an automatic save fails, the last good backup stays in place (already true since v1.91.0; keep it that way).
 
 ## Later
 
