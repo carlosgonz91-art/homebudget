@@ -43,7 +43,7 @@ Do not make that call alone.
   Downloads folder when his PC is linked.
 - Test on Android phone sizes and desktop only. No iPhone work.
 - Check visual changes with screenshots. Keep screenshots and test scripts out of the repo.
-- No loose explanation text on cards: help text goes in the ⓘ next to the card title. Buttons go side by side in one group per card, never stacked or split.
+- Clean UI, minimal text. Never put messages, hints or explanations out in the open. If a line isn't essential, delete it. If it's useful help, it goes in the ⓘ next to the card title. Buttons go side by side in one group per card, never stacked or split. Before shipping, check every screen you touched for extra text.
 - The whole app should look and behave the same: buttons, tab bars, cards, charts, colors and
   text sizes follow one pattern.
 - His data is private. Never send it to an outside service without his OK.
