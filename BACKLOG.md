@@ -22,7 +22,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 Items picked for the next release. Numbered so they are easy to refer to.
 
-- _(empty)_
+1. Automatic statement import card: v1.93.0 hid the essentials. Show visibly that it's connected and which folder it watches, e.g. "Connected · Statements folder (link) · checked 9 h ago · 123 files". Status and folder are essential, not help text, so they don't go in the ⓘ.
 
 ## Later
 
