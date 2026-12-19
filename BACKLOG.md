@@ -34,6 +34,7 @@ Items picked for the next release. Numbered so they are easy to refer to.
    - Merge Restore and "Restore another backup…" into one Restore button that lets you pick which backup.
 6. Use that same heading pattern (title · status/last time · ⓘ) on every other card where it fits, e.g. Banks last sync and Drive "checked 9 h ago".
 7. "This device's name" field: it's a unique name that's added to every file the app saves (backups, exports, logs), not just a device name. Rename the label to say that, and keep any explanation in the ⓘ.
+8. Import files box: rewrite "Add any mix of PDF statements, CSV and OFX/QFX files, as many as you like". Make it short and centered, e.g. "Add statements: PDF, CSV or OFX", and check that it looks good in the box at phone size.
 
 ## Later
 
