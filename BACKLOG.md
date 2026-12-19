@@ -22,7 +22,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 Items picked for the next release. Numbered so they are easy to refer to.
 
-- _(empty)_
+1. Statements from Google Drive card: move the line "New statements you save to your Statements folder in Google Drive are imported here automatically" under an ⓘ, like the other cards. Keep the card free of extra visible text.
 
 ## Later
 
