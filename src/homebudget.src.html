@@ -485,6 +485,7 @@ td.ds{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ivst{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:14px 16px;margin-top:6px}.ivst>div{min-width:0}.ivst small{display:block;color:var(--mute);font-size:12px;font-weight:650;letter-spacing:.02em;margin-bottom:2px}.ivst b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;display:block;overflow-wrap:anywhere}.ivnote{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--mute)}.rdyc{color:var(--good)}.rdyv{font-size:22px;font-weight:800;color:var(--good);font-variant-numeric:tabular-nums}.rdy .ivbar i{background:#10b981}.ivl2{margin-top:8px}.ivr2{padding:11px 6px;border-top:1px solid var(--line);border-radius:10px}.ivr2:first-child{border-top:0}.ivr2.go{cursor:pointer;transition:background .12s}.ivr2.go:hover{background:var(--soft)}.ivr2.go:focus-visible{outline:2px solid var(--brand)}.ivr2a{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.ivr2a b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.ivr2a span{font-weight:800;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap;flex:none}.ivr2b{display:flex;justify-content:space-between;gap:10px;margin-top:3px;font-size:12.5px;color:var(--mute)}.ivr2b em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.ivr2b span{color:var(--good);font-weight:700;white-space:nowrap}
 .gdsh{margin:0 0 12px}.gdsh label{display:block;font-size:12.5px;color:var(--mute);margin:0 0 4px}.gdshr{display:flex;gap:8px}.gdshr input{flex:1;min-width:0}
 .txsplit{margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.txsplit summary{cursor:pointer;font-weight:700;font-size:14px}.txsplit[open] summary{margin-bottom:8px}.txsplit label{margin-bottom:10px}.txsplit.on{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bkauto{margin:0 0 14px;padding:0 0 14px;border-bottom:1px solid var(--line)}.bkauto h3,.bkh3{font-size:15px;margin:0 0 8px}.bkline{margin:0;font-size:14px}.bkbtns{display:flex;flex-wrap:wrap;gap:8px}.bkerr{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad) 12%,transparent);border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);font-size:13.5px}.bkerr.soft{background:var(--soft);border-color:var(--line)}.bkerr b{margin-right:4px}.bkset .fld{display:block;margin:0 0 6px}.bkset select{width:100%}.linkbtn{background:none;border:0;padding:0;color:var(--brand);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
 .ivedb{align-self:center}.ivedh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:-4px 4px 10px}.ivlist.ived>section{position:relative;padding-left:58px}.ivgrip{position:absolute;left:12px;top:12px;width:38px;height:38px;border:0;border-radius:11px;background:var(--track);color:var(--mute);font-size:19px;line-height:1;cursor:grab;touch-action:none;display:grid;place-items:center}.ivgrip:focus-visible{outline:2px solid var(--brand)}.ivlist>section.dragging{position:relative;z-index:6;box-shadow:0 18px 40px -12px rgba(15,18,50,.4);cursor:grabbing}
 .ivk{font-size:12px;font-weight:700;color:var(--good);margin-top:3px}
 .invtot{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin:2px 0 8px;font-variant-numeric:tabular-nums}.invv{font-variant-numeric:tabular-nums;font-size:17px}
@@ -1523,6 +1524,23 @@ function stmtSyncPairs(S){
   }
   return out;
 }
+// After a bank is re-linked in SimpleFIN, the new feed can send rows the app already holds from the old feed, dated a day
+// later (Discover: interest on 9/30 came back as 10/1). Those are the same transaction: merge them without asking.
+// Only bank-synced pairs with the same description and amount, at most 3 days apart; statement-vs-sync pairs still go to Audit.
+function mergeOldFeedDupes(){
+  const live=new Set((S.sfRaw||[]).map(x=>String(x.id)));if(!live.size) return 0;
+  const nd=d=>String(d||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+  const P=stmtSyncPairs(S).filter(({manual:m,sf:f})=>m.sf&&m.sid&&!live.has(sidFeed(m))&&nd(m.desc)===nd(f.desc)&&Math.abs(m.amount-f.amount)<0.005&&Math.abs(dayNum(m.date)-dayNum(f.date))<=3);
+  if(!P.length) return 0;const rm=new Set();
+  for(const {manual:m,sf:f} of P){
+    if(!f.src&&m.src) f.src=m.src;if(m.src||m.date<f.date) f.date=m.date;
+    if(m.man||f.cat==='Uncategorized'){f.cat=m.cat;if(m.man) f.man=m.man;if(m.sub) f.sub=m.sub;}
+    for(const k of ['nick','inc','note','splitOf','orig']) if(f[k]===undefined&&m[k]!==undefined) f[k]=m[k];
+    S.txns.forEach(t=>{if(t.splitOf===m.id) t.splitOf=f.id;});rm.add(m.id);}
+  S.txns=S.txns.filter(t=>!rm.has(t.id));UI.mdc={};
+  dlog('app','Merged copies from a re-linked bank',{count:rm.size,rows:P.slice(0,8).map(({manual:m,sf:f})=>m.date+' / '+f.date+' '+m.amount)});
+  return rm.size;
+}
 function auditCore(S0,today){
   // work on a copy whose dates are always strings, so one damaged row can never break the whole audit
   const S=Object.assign({},S0,{accounts:S0.accounts||[],txns:(S0.txns||[]).map(t=>typeof t.date==='string'?t:Object.assign({},t,{date:''}))});
@@ -1765,7 +1783,7 @@ async function persist(){
   if(Date.now()>BOOT_UNTIL||USER_ACTED){S._savedAt=Date.now();MY_AT=S._savedAt;try{localStorage.setItem('hb-at',String(MY_AT));}catch(e){}}DIRTY=false;const data=JSON.stringify(S);LAST_LEN=data.length;
   try{const db=await idb();await new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(data,'state');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
   catch(e){dlog('storage','IndexedDB save failed, using localStorage',errInfo(e),'error');try{localStorage.setItem('homebudget',data);saveWarn('ls');}catch(e2){dlog('storage','localStorage save failed too',errInfo(e2),'error');saveWarn(true);return;}return;}
-  saveWarn(false);
+  saveWarn(false);try{bkPoke();}catch(e){}
 }
 // fast synchronous copy when the page is hidden/closed, so an edit made right before leaving survives
 function quickSave(){if(SAVE_BLOCK||!DIRTY||LAST_LEN>4e6||staleTab()) return;try{S._savedAt=Date.now();MY_AT=S._savedAt;localStorage.setItem('hb-at',String(MY_AT));localStorage.setItem('homebudget',JSON.stringify(S));}catch(e){}}
@@ -1996,7 +2014,7 @@ function emptyHTML(){
   return '<section class="card welcome"><span class="mk" aria-hidden="true"></span><h1>Welcome to HomeBudget</h1><p class="mute" style="margin:0 0 4px">Get started by bringing in your bank data. Pick either way, or use both.</p>'
    +'<div class="wopts"><div class="wopt"><span class="wtag">Automatic</span><h2>Connect your banks</h2><p>SimpleFIN links your banks, cards, loans and investments, then sends new transactions and balances here every time you press Sync. No more downloading statements.</p><ol><li>Sign up at SimpleFIN Bridge and link your banks there. It is a small paid service, about $1.50 a month.</li><li>Create a setup token.</li><li>Paste it under Settings, Bank sync.</li></ol><p class="row"><button class="btn" data-act="setgo" data-to="s-sync">Connect with SimpleFIN</button><a class="btn ghost" href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Get a token '+EXTI+'</a></p></div>'
    +'<div class="wopt"><span class="wtag alt">Free</span><h2>Upload statements</h2><p>Download statements from your bank and drop them in. PDF works great, and CSV and OFX work too.</p><ol><li>Download your statements.</li><li>Drop them all into Import at once. Accounts are created for you.</li><li>Fix categories once. It remembers.</li></ol><p class="row"><button class="btn" data-act="goimport">Add accounts &amp; import</button></p></div></div>'
-   +'<p class="row"><button class="btn ghost" data-act="demo">Try demo data</button><span class="btn ghost pick" style="margin:0">Import a profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import a profile"></span></p><details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute">Your data is stored in this browser only. With SimpleFIN, it comes straight from SimpleFIN to this device.</p></details></section>';
+   +'<p class="row"><button class="btn ghost" data-act="demo">Try demo data</button><span class="btn ghost pick" style="margin:0">Restore a backup<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Restore a backup or profile file"></span></p><details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute">Your data is stored in this browser only. With SimpleFIN, it comes straight from SimpleFIN to this device.</p></details></section>';
 }
 
 // SoFi lists each vault as its own account that shares the last 4 digits. The real account is the one named like "Savings - 8115".
@@ -3841,7 +3859,10 @@ function notesList(){
   try{const cs=cdList().filter(x=>x.days<=14);if(cs.length) add('cd',cs.map(x=>x.issuer+x.mat).join(',')+'|'+day,'warn',cs.length===1?esc(cs[0].issuer)+' CD '+(cs[0].days<0?'has matured':cs[0].days===0?'matures today':'matures in '+cs[0].days+' day'+(cs[0].days===1?'':'s')):cs.length+' CDs mature within 14 days','gocds','View');}catch(e){}
   const uncat=S.txns.filter(t=>t.cat==='Uncategorized').length;if(uncat) add('uncat',String(uncat),'info',uncat+' transaction'+(uncat===1?'':'s')+' to categorize','gouncat','Review');
   try{if(gdUsable()){const g=gdCfg();if(g.folder&&!gdTok()&&Date.now()-(g.last||0)>12*36e5) add('gdrive',String(day),'info','Check Google Drive for new statements','gdsync','Check');}}catch(e){}
-  if(!S.lastBackup||(Date.now()-S.lastBackup)>30*864e5) add('backup',String(wk),'info','Not backed up in the last 30 days','backup','Back up');
+  {const c=bkCfg();
+   if(c.on&&c.err) add('bkerr',c.err.kind+'|'+c.err.msg,c.err.kind==='auth'?'info':'bad',c.err.kind==='auth'?(c.to==='drive'?'Backup is waiting: sign in to Google':'Backup is waiting for your OK'):esc(c.err.msg),c.err.kind==='auth'?'bknow':'gobackup',c.err.kind==='auth'?(c.to==='drive'?'Sign in':'Allow'):'Fix');
+   else if(c.on&&c.at&&Date.now()-c.at>3*864e5) add('bkold',String(day),'warn','No backup in '+Math.floor((Date.now()-c.at)/864e5)+' days','bknow','Back up');
+   else if(!c.on&&(!S.lastBackup||(Date.now()-S.lastBackup)>30*864e5)) add('backup',String(wk),'info','Automatic backup is off','gobackup','Set up');}
   return out;
 }
 function notesPaint(){
@@ -4351,6 +4372,9 @@ function gdBoot(){
   if(!gdUsable()) return;const c=gdCfg();
   // back from Google after choosing "Save to Google Drive": finish that save
   {let pend=null;try{const v=JSON.parse(localStorage.getItem('hb-gdpend')||'null');if(v&&Date.now()-v.at<15*6e4){if(GD_JUST){pend=v.k;localStorage.removeItem('hb-gdpend');}}else localStorage.removeItem('hb-gdpend');}catch(e){}
+   if(pend&&GD_JUST&&pend==='backup'){GD_JUST=false;return bkRun(true);}
+   if(pend&&GD_JUST&&pend==='bkrestore'){GD_JUST=false;return ACT.bkrestore();}
+   if(pend&&GD_JUST&&pend==='bkfind'){GD_JUST=false;return ACT.bkfind();}
    if(pend&&GD_JUST){GD_JUST=false;if(gdCanWrite()) return outTo(pend,'drive');toast('Google did not allow saving to Drive, so it was saved to this device.');return outTo(pend,'device');}}
   if(GD_JUST){GD_JUST=false;if(c.folderIn&&!c.folder) return gdLink(c.folderIn);if(c.folder) return gdSync(true);UI.tab='settings';UI.goto='s-gdrive';render();return;}
   if(c.folder&&gdTok()&&Date.now()-(c.last||0)>5*60e3) gdSync(false);
@@ -4388,7 +4412,7 @@ function sfCardHTML(){
   if(!SF.access) return hd+'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Pulls new transactions straight from your banks with SimpleFIN. <a href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Create a setup token</a>, then paste it here.</p></details><div class="row"><input type="text" id="sfToken" placeholder="Paste setup token" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" data-act="sfconnect">Connect</button></div><p class="sub" style="margin:10px 0 0">The access link stays in this browser and is never exported.</p></section>';
   return hd+'<p class="mute" style="margin-top:0"><span class="pos">●</span> Connected'+(SF.last?' · synced '+new Date(SF.last*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</p><div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.90.0';
+const APP_VERSION='1.91.0';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}
@@ -4558,7 +4582,7 @@ async function profileText(){
   return JSON.stringify({version:2,app:APP_VERSION,theme:themeMode(),state:S,files});
 }
 function profileCardHTML(){
-  return '<section class="card" id="s-data"><h2>Backup &amp; help</h2><details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Your data stays in this browser. Export a profile to back it up or move it to another device. Your bank link is not included.</p></details><div class="bkgrid'+(navigator.share?'':' one')+'"><button class="btn" data-act="backup">Export profile</button>'+(navigator.share?'<button class="btn" data-act="sharebackup">Share backup</button>':'')+'<span class="btn ghost pick" style="margin:0">Import profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import profile"></span><button class="btn ghost" data-act="exportcsv">Export CSV</button><button class="btn ghost" data-act="claudeexp">Export for Claude</button></div><p class="sub" style="margin:6px 2px 0">Export for Claude: your data without the statement PDFs, in parts under 10 MB so Claude can open each one. With Google Drive set up, you can send it straight to your Budget logs folder.</p>'
+  return '<section class="card" id="s-data"><h2>Backup &amp; help</h2>'+bkCardHTML()+'<h3 class="bkh3">Profile file</h3><details class="itip"><summary><i>i</i><span>About</span></summary><p class="mute" style="margin-top:0">Your data stays in this browser. Export a profile to back it up or move it to another device. Your bank link is not included.</p></details><div class="bkgrid'+(navigator.share?'':' one')+'"><button class="btn" data-act="backup">Export profile</button>'+(navigator.share?'<button class="btn" data-act="sharebackup">Share backup</button>':'')+'<span class="btn ghost pick" style="margin:0">Import profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import profile"></span><button class="btn ghost" data-act="exportcsv">Export CSV</button><button class="btn ghost" data-act="claudeexp">Export for Claude</button></div><p class="sub" style="margin:6px 2px 0">Export for Claude: your data without the statement PDFs, in parts under 10 MB so Claude can open each one. With Google Drive set up, you can send it straight to your Budget logs folder.</p>'
    +'<label class="fld" style="margin:12px 0 4px">This device\'s name <span class="sub">(added to backup file names)</span><input type="text" id="devName" maxlength="40" data-chg="devname" value="'+esc(devName())+'" placeholder="e.g. Carlos phone"></label>'
    +'<label class="fld" style="margin:8px 0 4px">Theme <span class="sub">(also the button at the top right)</span><select data-chg="theme" aria-label="Theme">'+[['auto','Follow my device'],['light','Light'],['dark','Dark'],['schedule','Day / Night (by time)']].map(([k,l])=>'<option value="'+k+'"'+(themeMode()===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'
    +'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub">New device: import the profile, then add a new SimpleFIN token from the same login. It\'s a one-time copy. <b>Share backup</b> sends it to Drive, email or text. Keep it private: it has your financial data.</p></details>'+(S.files.length?'<p class="sub">Includes '+S.files.length+' saved statement'+(S.files.length===1?'':'s')+'.</p>':'')+(S.lastBackup?'<p class="sub">Last export: '+new Date(S.lastBackup).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</p>':'<p class="sub">Never exported.</p>')+'</section>';
@@ -4946,6 +4970,172 @@ const kvGet=async k=>{try{const db=await idb();return await new Promise((res,rej
 const kvSet=async(k,v)=>{try{const db=await idb();await new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});return true;}catch(e){return false;}};
 const kvDel=async k=>{try{const db=await idb();await new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').delete(k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}catch(e){}};
 
+
+
+// ---------- automatic backup ----------
+// One backup file, kept up to date by the app. Where it goes (Google Drive, this phone, or a file you pick on a computer) and
+// whether it holds the statement PDFs are your choice (Settings → Backup). It runs a couple of minutes after changes stop,
+// at most every 10 minutes without PDFs and about once a day with them (they make it ~40 MB), and never when nothing changed.
+// A save is only kept once it's complete and checked: Google Drive swaps in the new version only when the upload finishes,
+// this phone's copy is replaced in one database step, and a picked file is written to a side copy the browser swaps in.
+const bkCfg=()=>{try{return JSON.parse(localStorage.getItem('hb-bk'))||{};}catch(e){return {};}};
+const bkSet=o=>{try{const c=Object.assign(bkCfg(),o);Object.keys(c).forEach(k=>c[k]===undefined&&delete c[k]);localStorage.setItem('hb-bk',JSON.stringify(c));}catch(e){}};
+const BK={busy:false,timer:null};
+// storage calls go through here so tests can stand in a full or broken disk
+const BKIO={get:k=>kvGet(k),set:(k,v)=>kvSet(k,v)};
+const BK_LS=['hb-theme','hb-posmode','hb-mpm'];
+const BK_TO={drive:'Google Drive',device:(matchMedia('(pointer:coarse)').matches?'This phone':'This device')+' (app storage)',file:'A file on this computer'};
+const bkCanFile=()=>typeof window.showSaveFilePicker==='function';
+const bkGap=c=>c.pdfs?20*36e5:10*6e4;
+// settings that belong in a full restore. Not included on purpose: the bank link (SimpleFIN) and keys, which are passwords.
+function bkSettings(){
+  const o={};BK_LS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null) o[k]=v;}catch(e){}});
+  const g=gdCfg(),keep={};['cid','folder','folderIn','logs','shareWith','outTo','hint','seen'].forEach(k=>{if(g[k]!==undefined) keep[k]=g[k];});o['hb-gd']=keep;return o;
+}
+const BK_NOT=['your bank link (SimpleFIN)','your Google sign-in','your market data key'];
+async function bkHash(c){
+  const t=JSON.stringify(S,(k,v)=>k==='_savedAt'?undefined:v)+'|'+JSON.stringify(bkSettings())+'|'+(c.pdfs?'pdf:'+S.files.map(f=>(f.blob||f.id)+':'+(f.hash||f.size||'')).join(','):'nopdf');
+  try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){return 'n'+t.length;}
+}
+async function bkBuild(c){
+  const files=[];let missing=0;
+  if(c.pdfs){const seen=new Set();for(const f of S.files){const k=f.blob||f.id;if(seen.has(k)) continue;seen.add(k);const b=await blobGet(k);if(b) files.push({id:k,b64:await blobToB64(b)});else missing++;}}
+  const o={version:2,kind:'hb-backup',app:APP_VERSION,savedAt:new Date().toISOString(),device:devName(),pdfs:!!c.pdfs,theme:themeMode(),settings:bkSettings(),
+    notIncluded:BK_NOT.concat(c.pdfs?(missing?[missing+' statement PDF'+(missing===1?'':'s')+' not on this device']:[]):['statement PDFs']),state:S,files};
+  const text=JSON.stringify(o);
+  // check it reads back whole before it can replace the last good backup
+  let back=null;try{back=JSON.parse(text);}catch(e){}
+  if(!back||!back.state||back.state.txns.length!==S.txns.length||back.state.accounts.length!==S.accounts.length||back.files.length!==files.length) throw bkErr('build','The new backup didn’t check out, so the last one was kept.');
+  return text;
+}
+const bkErr=(kind,msg)=>{const e=new Error(msg);e.bk=kind;return e;};
+// ---- Google Drive: one file per device in "HomeBudget backup" (created by the app, not shared) ----
+async function bkDriveFolder(c){
+  if(c.folderId){try{const j=await (await gdReq(GDF+'/'+c.folderId+'?fields=id,trashed&supportsAllDrives=true')).json();if(!j.trashed) return c.folderId;}catch(e){if(e.message==='auth') throw e;}
+    if(c.fileId) throw bkErr('lost','The “HomeBudget backup” folder in Google Drive was deleted or moved to the trash.');}
+  const F=await gdJson(GDF+'?fields=id&supportsAllDrives=true',{name:'HomeBudget backup',mimeType:'application/vnd.google-apps.folder'});bkSet({folderId:F.id});return F.id;
+}
+async function gdUploadBig(id,meta,blob){
+  const q='uploadType=resumable&supportsAllDrives=true&fields=id,size,modifiedTime';
+  const r=await gdReq('https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+id:'')+'?'+q,{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':'application/json','X-Upload-Content-Length':String(blob.size)},body:JSON.stringify(meta||{})});
+  const loc=r.headers.get('Location');if(!loc) throw new Error('Google Drive didn’t start the upload');
+  const u=await fetch(loc,{method:'PUT',headers:{'Content-Type':'application/json'},body:blob});
+  if(u.status===401){try{localStorage.removeItem('hb-gdtok');}catch(e){}throw new Error('auth');}
+  if(!u.ok){let m='';try{m=(await u.json()).error.message;}catch(e){}throw new Error(m||('Google Drive upload error '+u.status));}
+  return u.json();
+}
+async function bkDrive(blob){
+  let c=bkCfg();const name=c.fileName||('HomeBudget backup - '+fileSafe(devName()).replace(/-/g,' ')+'.json');
+  let id=c.fileId;
+  if(id){let gone=false;try{const j=await (await gdReq(GDF+'/'+id+'?fields=id,trashed&supportsAllDrives=true')).json();gone=!!j.trashed;}catch(e){if(e.message==='auth') throw e;gone=true;}
+    if(gone) throw bkErr('lost','Your backup file in Google Drive was deleted or moved to the trash.');}
+  const folder=await bkDriveFolder(bkCfg());
+  if(!id){// first save on this device: reuse this device's file if one exists (never make a second copy)
+    const dev=c.dev||(c.dev=Math.random().toString(36).slice(2,10),bkSet({dev:c.dev}),c.dev);
+    try{const j=await (await gdReq(GDF+'?'+new URLSearchParams({q:"appProperties has { key='hbBackup' and value='"+dev+"' } and trashed=false",fields:'files(id,modifiedTime)',orderBy:'modifiedTime desc',supportsAllDrives:'true',includeItemsFromAllDrives:'true'}))).json();
+      const L=j.files||[];if(L.length){id=L[0].id;for(const x of L.slice(1)){try{await gdReq(GDF+'/'+x.id+'?supportsAllDrives=true',{method:'DELETE'});}catch(e){}}}}catch(e){if(e.message==='auth') throw e;}}
+  const meta=id?{name}:{name,parents:[folder],mimeType:'application/json',appProperties:{hbBackup:bkCfg().dev},description:'HomeBudget keeps this one file up to date. Restore it from Settings → Backup.'};
+  const R=await gdUploadBig(id,meta,blob);
+  if(R.size!=null&&+R.size!==blob.size) throw bkErr('write','Google Drive stored a different size than was sent. It will try again.');
+  bkSet({fileId:R.id,fileName:name});
+}
+// ---- this phone: the app's own storage (survives restarts and updates; not clearing site data or uninstalling the browser) ----
+async function bkDevice(text,size){
+  const ok=await BKIO.set('backup',{text,at:Date.now(),size,app:APP_VERSION});
+  if(!ok) throw bkErr('write','This phone wouldn’t store the backup (it may be out of space).');
+  const back=await BKIO.get('backup');if(!back||back.size!==size) throw bkErr('write','The backup on this phone didn’t check out.');
+}
+// ---- a file you picked (computers): the browser writes a side copy and swaps it in only when it's complete ----
+async function bkFile(blob,gesture){
+  const h=await BKIO.get('bk-handle');if(!h) throw bkErr('lost','The backup file you picked isn’t available anymore.');
+  let p='prompt';try{p=await h.queryPermission({mode:'readwrite'});}catch(e){}
+  if(p!=='granted'){if(!gesture) throw bkErr('auth','Allow HomeBudget to keep saving to '+h.name+'.');try{p=await h.requestPermission({mode:'readwrite'});}catch(e){}if(p!=='granted') throw bkErr('auth','HomeBudget wasn’t allowed to save to '+h.name+'.');}
+  let w;try{w=await h.createWritable();}catch(e){throw bkErr(e&&e.name==='NotFoundError'?'lost':'write',e&&e.name==='NotFoundError'?'The backup file you picked was moved or deleted.':'Couldn’t write to '+h.name+'.');}
+  try{await w.write(blob);await w.close();}catch(e){try{await w.abort();}catch(_){}throw bkErr('write','Couldn’t finish writing '+h.name+'. The last backup was kept.');}
+}
+function bkFail(kind,msg){
+  const c=bkCfg(),prev=c.err;bkSet({err:{kind,msg,at:Date.now()}});
+  if(!prev||prev.msg!==msg) dlog('backup','Backup failed',{kind,msg,to:c.to},kind==='auth'?'info':'warn');
+  try{notesPaint();}catch(e){}if(UI.tab==='settings') render();
+}
+async function bkRun(manual){
+  const c=bkCfg();if(!c.on||BK.busy||UI.stale||SAVE_BLOCK) return false;
+  BK.busy=true;let ok=false;clearTimeout(BK.timer);
+  try{
+    const h=await bkHash(c);
+    if(!manual&&h===c.hash&&!c.err) return true;
+    if(c.to==='drive'&&!gdCanWrite()){
+      if(manual){try{localStorage.setItem('hb-gdpend',JSON.stringify({k:'backup',at:Date.now()}));}catch(e){}gdSet({write:true});gdAuth();return false;}
+      bkFail('auth','Sign in to Google to finish the backup.');return false;}
+    if(manual) busyShow('Backing up',c.pdfs?'With statement PDFs':'');
+    const text=await bkBuild(c),blob=new Blob([text],{type:'application/json'});text.length;
+    if(c.to==='drive') await bkDrive(blob);else if(c.to==='file') await bkFile(blob,manual);else await bkDevice(text,blob.size);
+    bkSet({at:Date.now(),size:blob.size,hash:h,err:undefined});ok=true;
+    dlog('backup','Backed up',{to:c.to,pdfs:!!c.pdfs,size:blob.size,manual:!!manual});
+    if(manual) toast('Backed up'+(c.to==='drive'?' to Google Drive':c.to==='file'?' to '+(c.handleName||'your file'):' on this phone'));
+  }catch(e){
+    const kind=e.bk||(e.message==='auth'?'auth':/quota|space|storage/i.test(e.message||'')?'write':'write');
+    bkFail(kind,e.bk?e.message:kind==='auth'?'Sign in to Google to finish the backup.':'Backup failed: '+(e.message||'unknown error')+'. The last backup was kept.');
+    if(manual) toast(bkCfg().err.msg);
+  }finally{BK.busy=false;if(manual) busyHide();try{notesPaint();}catch(e){}if(UI.tab==='settings') render();if(!ok) bkPoke(true);}
+  return ok;
+}
+// after data changes: wait until things go quiet, then back up (no more often than the gap)
+function bkPoke(retry){
+  const c=bkCfg();if(!c.on) return;clearTimeout(BK.timer);
+  const wait=Math.max(retry?30*6e4:2*6e4,(c.at||0)+bkGap(c)-Date.now());
+  BK.timer=setTimeout(()=>{if(document.visibilityState==='hidden'&&c.to==='file') return bkPoke();bkRun(false);},Math.min(wait,24*36e5));
+}
+document.addEventListener('visibilitychange',()=>{try{const c=bkCfg();if(!c.on) return;
+  // phones may close a hidden app at any moment: a backup that's due goes now
+  if(document.visibilityState==='hidden'){if(!BK.busy&&Date.now()-(c.at||0)>=bkGap(c)&&c.to!=='file') bkRun(false);}else bkPoke();}catch(e){}});
+async function bkRestoreText(){
+  const c=bkCfg();
+  if(c.to==='drive'){if(!c.fileId) throw bkErr('lost','No backup file in Google Drive yet.');if(!gdTok()){try{localStorage.setItem('hb-gdpend',JSON.stringify({k:'bkrestore',at:Date.now()}));}catch(e){}gdAuth();return null;}
+    try{return await (await gdReq(GDF+'/'+c.fileId+'?alt=media&supportsAllDrives=true')).text();}catch(e){if(e.message==='auth') throw e;throw bkErr('lost','Your backup file in Google Drive couldn’t be opened. It may have been deleted.');}}
+  if(c.to==='file'){const h=await BKIO.get('bk-handle');if(!h) throw bkErr('lost','The backup file you picked isn’t available anymore.');try{return await (await h.getFile()).text();}catch(e){throw bkErr('lost','The backup file you picked couldn’t be opened.');}}
+  const b=await BKIO.get('backup');if(!b||!b.text) throw bkErr('lost','There’s no backup on this phone yet.');return b.text;
+}
+const bkWhen=t=>{const d=new Date(t),td=todayISO(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),tm=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  return ds===td?'today '+tm:(dayNum(td)-dayNum(ds)===1?'yesterday '+tm:d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+tm);};
+const bkMB=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+// restore from a backup or profile file: replaces everything (so a restore never doubles anything)
+function restoreText(t,from){try{
+    const o=JSON.parse(t),st=o.version===2?o.state:o;
+    if(!st||!Array.isArray(st.accounts)||!Array.isArray(st.txns))throw 0;const bad=sanitizeState(st);
+    const nT=st.txns.length,nF=(o.version===2&&o.files)?o.files.length:0,nA=(st.accounts||[]).length,noPdf=o.kind==='hb-backup'&&!o.pdfs;
+    dlog('app','Backup chosen for restore',{transactions:nT,accounts:nA,files:nF,from,backup:o.kind==='hb-backup'});
+    dialog({msg:'Restore '+(o.kind==='hb-backup'?'this backup'+(o.savedAt?' from '+bkWhen(Date.parse(o.savedAt)):''):'this profile')+'? It has '+nT+' transaction'+(nT===1?'':'s')+', '+nA+' account'+(nA===1?'':'s')+(nF?' and '+nF+' statement file'+(nF===1?'':'s'):'')+'. '+(noPdf&&(st.files||[]).length?'It has no statement PDFs: the list of statements comes back, but PDFs not already on this device won’t open. ':'')+(bad?bad+' unreadable row'+(bad===1?' is':'s are')+' skipped. ':'')+'Everything currently in HomeBudget will be replaced. This can\'t be undone.',ok:'Restore',bad:true,onOk:async()=>{
+      if(!noPdf) await blobClear();
+      const kinds={};(st.files||[]).forEach(m=>{kinds[m.blob||m.id]=m.kind;});
+      for(const x of (o.version===2&&o.files?o.files:[])) await blobPut(x.id,b64ToBlob(x.b64,mimeOf(kinds[x.id])));
+      if(o.settings&&typeof o.settings==='object'){for(const k of BK_LS) if(typeof o.settings[k]==='string') try{localStorage.setItem(k,o.settings[k]);}catch(e){}
+        if(o.settings['hb-gd']&&typeof o.settings['hb-gd']==='object'){const g=Object.assign({},o.settings['hb-gd']);delete g.write;gdSet(g);}}
+      SF.last=null;try{await kvDel('simplefin-last');}catch(e){}
+      SAVE_BLOCK=false;saveWarn(false);MY_AT=Math.max(MY_AT,otherAt());S=Object.assign(blank(),st);S.sfErrs=[];S.pendingTx=[];S.pendingAt=null;if(!Array.isArray(S.files))S.files=[];migrateBudgets(S);try{fixPlanAccounts();}catch(e){}try{mergeOldFeedDupes();}catch(e){}if(o.theme&&THEMES.some(t=>t[0]===o.theme))setTheme(o.theme);if((S.catV||0)<3){recatDefaults();recatMoves();S.catV=3;}if((S.catV||0)<4){recatInterest();S.catV=4;}S.wCds=0;addCdWidget();seedLoan();UI.month=null;UI.recheck=null;
+      bkSet({hash:undefined});save();render();dlog('app','Restored',{from,transactions:nT});toast(SF.access?'Restored':'Restored. Next, connect SimpleFIN in Settings.');}});
+  }catch(e){toast("That doesn't look like a HomeBudget backup or profile.");}}
+function bkCardHTML(){
+  const c=bkCfg(),drv=gdUsable()&&!!gdCfg().cid,opts=Object.keys(BK_TO).filter(k=>k==='device'||(k==='drive'&&drv)||(k==='file'&&bkCanFile()));
+  const pdfMB=S.files.reduce((a,f)=>a+(+f.size||0),0)*1.37;
+  const setup=()=>{const to=UI.bkTo||c.to||(drv?'drive':'device'),pd=UI.bkPdfs!=null?UI.bkPdfs:(c.pdfs!=null?c.pdfs:true);
+    return '<div class="bkset"><label class="fld">Where it goes<select data-chg="bkto">'+opts.map(k=>'<option value="'+k+'"'+(k===to?' selected':'')+'>'+BK_TO[k]+'</option>').join('')+'</select></label>'
+      +'<p class="sub" style="margin:-4px 0 10px">'+(to==='drive'?'Kept off your phone, in a “HomeBudget backup” folder only you can see. Google asks once to let HomeBudget save files there.':to==='file'?'You pick the file once. The browser may ask again after it restarts.':'Survives restarts and updates. It does <b>not</b> survive clearing the browser’s data, uninstalling it, or losing the phone.'+(drv?'':' For a copy off the phone, set up Google Drive below first.'))+'</p>'
+      +'<label class="fld">Statement PDFs<select data-chg="bkpdf"><option value="1"'+(pd?' selected':'')+'>Include them (full restore'+(pdfMB?', about '+bkMB(pdfMB):'')+')</option><option value="0"'+(pd?'':' selected')+'>Leave them out (smaller, faster)</option></select></label>'
+      +'<p class="sub" style="margin:-4px 0 10px">'+(pd?'Backs up about once a day, since the PDFs make it big.':'Backs up a couple of minutes after changes. Your statement list is kept, but the PDF files won’t open after a restore on another device.')+'</p>'
+      +'<div class="row"><button class="btn" data-act="bkstart">'+(c.on?'Save changes':'Start automatic backup')+'</button>'+(UI.bkSetup&&c.on?'<button class="btn ghost" data-act="bkcancel">Cancel</button>':'')+'</div></div>';};
+  let h='<div class="bkauto" id="s-backup"><h3>Automatic backup</h3>';
+  if(!c.on||UI.bkSetup){h+=(c.on?'':'<p class="sub" style="margin:0 0 10px">One backup file that HomeBudget keeps up to date by itself.</p>')+setup();}
+  else{
+    h+='<p class="bkline"><b>On</b> · '+esc(c.to==='file'?(c.handleName||BK_TO.file):BK_TO[c.to]||c.to)+' · '+(c.pdfs?'with statement PDFs':'without PDFs')+'</p>';
+    h+='<p class="sub" style="margin:2px 0 8px">'+(c.at?'Last backup: '+bkWhen(c.at)+(c.size?' · '+bkMB(c.size):''):'No backup yet.')+(BK.busy?' · backing up…':'')+'</p>';
+    if(c.err) h+='<div class="bkerr'+(c.err.kind==='auth'?' soft':'')+'" role="alert"><b>'+(c.err.kind==='auth'?'Waiting':'Backup failed')+'</b> '+esc(c.err.msg)+(c.err.kind==='lost'?'<div class="row" style="margin-top:8px"><button class="btn small" data-act="bkagain">Save a new one there</button><button class="btn small ghost" data-act="bkchange">Pick a new location</button></div>':c.err.kind==='auth'?'<div class="row" style="margin-top:8px"><button class="btn small" data-act="bknow">'+(c.to==='drive'?'Sign in and back up':'Allow and back up')+'</button></div>':'')+'</div>';
+    h+='<div class="bkbtns"><button class="btn" data-act="bknow"'+(BK.busy?' disabled':'')+'>Back up now</button><button class="btn ghost" data-act="bkchange">Change</button><button class="btn ghost" data-act="bkrestore">Restore</button><button class="btn ghost" data-act="bkoff">Turn off</button></div>';
+    h+='<p class="sub" style="margin:8px 0 0">Not in the backup: '+BK_NOT.join(', ')+(c.pdfs?'':', statement PDFs')+'. After a restore, reconnect SimpleFIN in Settings.</p>';
+  }
+  if(drv) h+='<p class="sub" style="margin:8px 0 0"><button class="linkbtn" data-act="bkfind">Restore from a backup in Google Drive…</button></p>';
+  return h+'</div>';
+}
 
 // ---------- appearance ----------
 const THEMES=[['auto','System'],['light','Light'],['dark','Dark'],['schedule','Day / Night']];
@@ -5410,6 +5600,7 @@ const ACT={
     }catch(e){MK.sug=[];marketRefresh();}},
   gocds(){UI.wt=UI.wt||{};UI.wt.money='cds';if(UI.tab==='dash') render();const e=document.querySelector('[data-w="money"]');if(e){e.scrollIntoView({behavior:'instant',block:'start'});}else{UI.tab='invest';render();}},
   acctview(el){try{FOLD.set('hb-acctview',el.dataset.v);}catch(e){}render();},
+  gobackup(){UI.tab='settings';render();setTimeout(()=>{const e=document.getElementById('s-backup');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},60);},
   goaccts(){UI.tab='settings';render();setTimeout(()=>{const e=document.getElementById('acctcard');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},50);},
   herogo(el){
     const k=el.dataset.k;
@@ -5559,7 +5750,7 @@ const ACT={
       if(it.sig) S.mappings[it.sig]={map:it.map,flip:!!it.flip};
       nDup+=r.dup;
     }
-    try{fixPlanAccounts();}catch(e){}
+    try{fixPlanAccounts();}catch(e){}try{mergeOldFeedDupes();}catch(e){}
     dlog(P.sync?'simplefin':'import','Saved',{newTransactions:nNew,duplicatesSkipped:nDup,accountsCreated:nAcct,originalsKept:nFiles,totalTransactions:S.txns.length});
     try{const F=auditCore(S,todayISO()),bad=F.filter(f=>f.lvl==='bad'),dp=stmtSyncPairs(S).length;dlog('audit','Check after '+(P.sync?'sync':'import'),{problems:bad.map(f=>({title:f.title,details:(f.items||[]).slice(0,6)})),toCheck:F.filter(f=>f.lvl==='warn').map(f=>f.title),duplicatesBetweenSyncAndStatements:dp},bad.length||dp?'error':'info');}catch(e){dlog('audit','Check failed',errInfo(e),'error');}
     if(P.sync){UI._an=null;UI._posAnim=true;UI._fx=true;UI._okAt=Date.now();}
@@ -5579,6 +5770,29 @@ const ACT={
   sfsync(){sfSync();},
   themetoggle(){const o=['light','dark','schedule','auto'],c=themeMode(),n=o[(o.indexOf(c)+1)%o.length];setTheme(n);toast(({auto:'Theme: follows your device',light:'Theme: light',dark:'Theme: dark',schedule:'Theme: day (7 AM–7 PM) and night'})[n]);},
   claudeexp(){outAsk('claude');},
+  async bkstart(){
+    const c=bkCfg(),to=UI.bkTo||c.to||((gdUsable()&&gdCfg().cid)?'drive':'device'),pdfs=UI.bkPdfs!=null?UI.bkPdfs:(c.pdfs!=null?c.pdfs:true);
+    const moved=c.on&&c.to!==to;
+    if(to==='file'){let h;try{h=await window.showSaveFilePicker({suggestedName:'HomeBudget backup.json',types:[{description:'HomeBudget backup',accept:{'application/json':['.json']}}]});}catch(e){if(e&&e.name==='AbortError') return;toast('This browser can’t pick a file for backups.');return;}
+      await BKIO.set('bk-handle',h);bkSet({handleName:h.name});}
+    bkSet({on:true,to,pdfs:!!pdfs,hash:undefined,err:undefined,fileId:moved||!c.on?undefined:c.fileId,folderId:moved?undefined:c.folderId,at:moved?undefined:c.at});
+    UI.bkSetup=false;UI.bkTo=null;UI.bkPdfs=null;dlog('backup','Automatic backup set up',{to,pdfs:!!pdfs});render();bkRun(true);
+  },
+  bkcancel(){UI.bkSetup=false;UI.bkTo=null;UI.bkPdfs=null;render();},
+  bkchange(){UI.bkSetup=true;render();setTimeout(()=>{const e=document.getElementById('s-backup');if(e) e.scrollIntoView({behavior:'smooth',block:'start'});},50);},
+  bknow(){bkRun(true);},
+  bkagain(){bkSet({fileId:undefined,folderId:undefined,err:undefined,hash:undefined});if(bkCfg().to==='file'){UI.bkSetup=true;render();return;}bkRun(true);},
+  bkoff(){dialog({msg:'Turn off automatic backup? The last backup file stays where it is.',ok:'Turn off',onOk:()=>{bkSet({on:false,err:undefined});clearTimeout(BK.timer);dlog('backup','Automatic backup turned off');render();}});},
+  async bkrestore(){try{const t=await bkRestoreText();if(t!=null) restoreText(t,bkCfg().to);}catch(e){if(e.message==='auth'){try{localStorage.setItem('hb-gdpend',JSON.stringify({k:'bkrestore',at:Date.now()}));}catch(_){}gdAuth();return;}toast(e.bk?e.message:'Couldn’t read the backup: '+e.message);}},
+  async bkfind(){
+    if(!gdTok()){try{localStorage.setItem('hb-gdpend',JSON.stringify({k:'bkfind',at:Date.now()}));}catch(e){}gdAuth();return;}
+    busyShow('Looking in Google Drive','');let L=[];
+    try{const j=await (await gdReq(GDF+'?'+new URLSearchParams({q:"appProperties has { key='hbBackup' and value!='' } and trashed=false",fields:'files(id,name,modifiedTime,size)',orderBy:'modifiedTime desc',pageSize:'20',supportsAllDrives:'true',includeItemsFromAllDrives:'true'}))).json();L=j.files||[];}
+    catch(e){busyHide();if(e.message==='auth'){gdAuth();return;}toast('Google Drive: '+e.message);return;}
+    busyHide();if(!L.length){toast('No HomeBudget backups found in your Google Drive.');return;}
+    dialog({msg:'Which backup should be restored?',select:L.map(f=>[f.id,f.name.replace(/\.json$/,'')+' · '+bkWhen(Date.parse(f.modifiedTime))+(f.size?' · '+bkMB(+f.size):'')]),selected:L[0].id,ok:'Next',onOk:async(_,id)=>{
+      if(!id) return;busyShow('Downloading backup','');let t;try{t=await (await gdReq(GDF+'/'+id+'?alt=media&supportsAllDrives=true')).text();}catch(e){busyHide();toast('Couldn’t download it: '+e.message);return;}busyHide();restoreText(t,'drive');}});
+  },
   gdshare(){const v=($('#gdShare')||{}).value||'',L=v.split(/[\s,;]+/).filter(Boolean),bad=L.filter(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));if(bad.length){toast('That email doesn’t look right: '+bad[0]);return;}gdSet({shareWith:L.join(', ')||undefined});toast(L.length?'Saved. Budget logs will be shared with '+L.join(', ')+' on the next save.':'Cleared');render();},
   dbgdl(){outAsk('debug');},
   async dbgcopy(){const r=await debugReport();try{await navigator.clipboard.writeText(JSON.stringify(r,null,1));toast('Debug log copied');}catch(e){toast('Copy was blocked. Use Download instead.');}},
@@ -5685,6 +5899,8 @@ const ACT={
   }
 };
 const CHG={
+  bkto(el){UI.bkTo=el.value;UI.bkSetup=bkCfg().on?true:UI.bkSetup;render();},
+  bkpdf(el){UI.bkPdfs=el.value==='1';UI.bkSetup=bkCfg().on?true:UI.bkSetup;render();},
   theme(el){setTheme(el.value);toast('Theme: '+el.options[el.selectedIndex].text);},
   secacct(el){UI.secAcct=el.value||'';insPaint();},
   bdcat(el){const b=$('#bdNewBox');if(b){b.hidden=el.value!=='__new__';if(el.value==='__new__'){const i=$('#bdNewCat');if(i) setTimeout(()=>i.focus(),30);}}},
@@ -5708,17 +5924,7 @@ const CHG={
   pdfflip(el){UI.pdf.items[+el.dataset.i].flip=el.checked;recomputePdf();render();},
   mapfield(el){const I=UI.import;I.map[el.dataset.field]=+el.value;if(el.dataset.field==='amount'&&+el.value>=0){I.map.debit=-1;I.map.credit=-1;}recomputeImport();render();},
   flip(el){UI.import.flip=el.checked;recomputeImport();render();},
-  restore(el){const f=el.files[0];el.value='';if(!f)return;f.text().then(t=>{try{
-    const o=JSON.parse(t),st=o.version===2?o.state:o;
-    if(!st||!Array.isArray(st.accounts)||!Array.isArray(st.txns))throw 0;const bad=sanitizeState(st);
-    const nT=st.txns.length,nF=(o.version===2&&o.files)?o.files.length:0,nA=(st.accounts||[]).length;dlog('app','Backup chosen for restore',{transactions:nT,accounts:nA,files:nF});
-    dialog({msg:'Import this profile? It has '+nT+' transaction'+(nT===1?'':'s')+', '+nA+' account'+(nA===1?'':'s')+(nF?' and '+nF+' statement file'+(nF===1?'':'s'):'')+'. '+(bad?bad+' unreadable row'+(bad===1?' is':'s are')+' skipped. ':'')+'Everything currently in HomeBudget will be replaced. This can\'t be undone.',ok:'Import',bad:true,onOk:async()=>{
-      await blobClear();
-      const kinds={};(st.files||[]).forEach(m=>{kinds[m.blob||m.id]=m.kind;});
-      for(const x of (o.version===2&&o.files?o.files:[])) await blobPut(x.id,b64ToBlob(x.b64,mimeOf(kinds[x.id])));
-      SF.last=null;try{await kvDel('simplefin-last');}catch(e){}
-      SAVE_BLOCK=false;saveWarn(false);MY_AT=Math.max(MY_AT,otherAt());S=Object.assign(blank(),st);S.sfErrs=[];S.pendingTx=[];S.pendingAt=null;if(!Array.isArray(S.files))S.files=[];migrateBudgets(S);try{fixPlanAccounts();}catch(e){}if(o.theme&&THEMES.some(t=>t[0]===o.theme))setTheme(o.theme);if((S.catV||0)<3){recatDefaults();recatMoves();S.catV=3;}if((S.catV||0)<4){recatInterest();S.catV=4;}S.wCds=0;addCdWidget();seedLoan();UI.month=null;UI.recheck=null;save();render();toast(SF.access?'Profile imported':'Profile imported. Next, connect SimpleFIN in Settings.');}});
-  }catch(e){toast("That doesn't look like a HomeBudget profile.");}});}
+  restore(el){const f=el.files[0];el.value='';if(!f)return;f.text().then(t=>restoreText(t,'file'));},
 };
 const lnNum=(el,cap)=>{const v=parseFloat(el.value);return isFinite(v)&&v>0?Math.min(cap,Math.round(v*100)/100):0;};
 const INP={lnx(el){UI.lnX=UI.lnX||{};UI.lnX[el.dataset.id]=lnNum(el,100000);lnSimPaint(el.dataset.id,'n');},lnxr(el){UI.lnX=UI.lnX||{};UI.lnX[el.dataset.id]=lnNum(el,100000);lnSimPaint(el.dataset.id,'r');},lnl(el){UI.lnL=UI.lnL||{};UI.lnL[el.dataset.id]=lnNum(el,1e8);lnSimPaint(el.dataset.id,'l');},q(el){UI.filters.q=el.value;UI.limit=200;const now=Date.now();clearTimeout(INP._qt);if(!INP._ql||now-INP._ql>400){INP._ql=now;renderTxnList();}else{INP._ql=now;INP._qt=setTimeout(renderTxnList,S.txns.length>3000?100:60);}},
@@ -5756,7 +5962,7 @@ if(!S.wB1){S.wB1=1;const W=S.widgets;if(W&&Array.isArray(W.hidden)&&W.hidden.inc
   if(n){dlog('app','Travel renamed to Travel & Vacation',{n});save();}})();
 if(!S.karV){S.karV=1;let n=0;for(const t of S.txns){if(t.man||!/karaoke/i.test(t.desc||'')||t.cat!=='Subscriptions') continue;t.cat='Entertainment';n++;}if(n){dlog('app','Karaoke moved to Entertainment',{n});save();}}if((S.hsaV||0)<2){S.hsaV=2;let n=0;for(const r of S.rules||[]){if(r.cat==='Transfer'&&r.match&&'current year individual contribution'.includes(r.match)&&r.match.length>=6){r.cat='Investing';n++;}}for(const t of S.txns){if(t.man||!/\b(individual|employer|hsa) contrib/i.test(t.desc||'')||t.cat==='Investing') continue;if((S.rules||[]).some(r=>r.match&&r.cat!=='Investing'&&normMatch(t.desc).includes(r.match))) continue;t.cat='Investing';n++;}if(n){dlog('app','HSA contributions set to Investing',{n});save();}}if(!S.lendV){S.lendV=1;let n=0;for(const t of S.txns){if(t.man||!/capital one transfer/i.test(t.desc||'')||t.cat==='Lending & paybacks') continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;t.cat='Lending & paybacks';n++;}if(n){dlog('app','Capital One transfers set to Lending & paybacks',{n});save();}}
 if(!S.p2pV){S.p2pV=1;let n=0;for(const t of S.txns){if(t.man||!P2P_RE.test(t.desc||'')||!['Transfer','Other'].includes(t.cat)) continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;const c=P2P_OWN.test(t.desc)?'Transfer':'Uncategorized';if(c!==t.cat){t.cat=c;n++;}}if(n){dlog('app','Venmo/Zelle payments set to review',{n});save();setTimeout(()=>toast(n+' Venmo/Zelle payment'+(n===1?' needs':'s need')+' a category. Tap Review uncategorized in Settings.'),1500);}}
-try{if(fixPlanAccounts()){save();render();}}catch(e){}try{findMovedFeeds(S.sfRaw);if(mergeMovedFeeds()){save();render();}}catch(e){dlog('app','Account merge failed',errInfo(e),'error');}if(!S.gigV){S.gigV=1;let n=0;for(const t of S.txns){if(t.man) continue;const A=S.accounts.find(a=>a.id===t.acct);if(isGigPay(t.desc,t.amount,A)&&!isInc(t.cat)&&!['Transfer','Investing','Lending & paybacks','Work reimbursement'].includes(t.cat)){t.cat='Income';delete t.sub;n++;}}if(n){UI.mdc={};dlog('app','Gig pay moved to Income',{n});save();render();}}if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
+try{if(fixPlanAccounts()){save();render();}}catch(e){}setTimeout(()=>{try{bkPoke();}catch(e){}},5000);try{if(mergeOldFeedDupes()){save();render();}}catch(e){dlog('app','Merging re-linked copies failed',errInfo(e),'error');}try{findMovedFeeds(S.sfRaw);if(mergeMovedFeeds()){save();render();}}catch(e){dlog('app','Account merge failed',errInfo(e),'error');}if(!S.gigV){S.gigV=1;let n=0;for(const t of S.txns){if(t.man) continue;const A=S.accounts.find(a=>a.id===t.acct);if(isGigPay(t.desc,t.amount,A)&&!isInc(t.cat)&&!['Transfer','Investing','Lending & paybacks','Work reimbursement'].includes(t.cat)){t.cat='Income';delete t.sub;n++;}}if(n){UI.mdc={};dlog('app','Gig pay moved to Income',{n});save();render();}}if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
 
 // swipe a banner sideways to dismiss it (touch or mouse); a small x shows on hover for desktop
 (function(){

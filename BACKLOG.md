@@ -22,18 +22,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 Items picked for the next release. Numbered so they are easy to refer to.
 
-1. Automatic backup (Carlos's spec, Dec 15):
-   - Exactly one backup file, overwritten by the app. Never more than one copy.
-   - One-time setup: choose where it goes (phone or Google Drive). Access must survive restarts and app updates.
-   - Back up silently when data changes (quick changes grouped together), otherwise at most once a day; skip if nothing changed.
-   - Contains everything for a full restore: all data and settings. If attachments (statement PDFs) can't be included, say so.
-   - Settings shows the last backup time, plus Back up now, Change location and Restore.
-   - Restore into a fresh install with no duplicates.
-   - Location lost or not writable: tell the user and let them pick a new one. Never fail silently.
-   - Never leave a broken or half-written backup if a save is interrupted (write fully, then swap; verify before replacing).
-   - Setup lets the user choose both: where it goes (Google Drive or this phone) and whether to include the statement PDFs (full restore, about 43 MB) or leave them out (smaller, faster). Both choices can be changed later in Settings.
-   - Test: setup, repeated saves stay 1 file, restore on a fresh install, lost location. Short patch notes after.
-   - Notes for the build: Google Drive works on every phone (update the same file in place; Drive only swaps in a new version once the upload finishes, so a crash leaves the old one intact; the PDFs need the large-file upload). Android Chrome can't let a web app pick and keep writing to a file of your choosing, so "on the phone" means the app's own storage there (survives restarts and updates, but not "clear site data" or uninstalling the browser). A real picked file works in desktop Chrome.
+- _(empty)_
 
 ## Later
 
@@ -52,6 +41,7 @@ Logged but too vague to act on yet.
 Shipped items, newest first. Keep the version number so it is possible to trace when
 something changed.
 
+- v1.91.0: Automatic backup (Settings → Backup & help). One file the app keeps up to date: Google Drive ("HomeBudget backup" folder, one file per device), this phone's app storage, or a picked file on a computer; with or without statement PDFs. Backs up ~2 min after changes stop (at most every 10 min; about once a day with PDFs), skips when nothing changed, runs right away when the app is put away. Shows last backup, Back up now, Change, Restore, Turn off; "Restore from a backup in Google Drive"; welcome screen "Restore a backup". Settings (theme, Google Drive setup) included; bank link and keys are not, and it says so. Errors (file deleted, folder gone, no space, sign-in needed) show in the card and the ! bubble with a fix; a crash mid-save keeps the last good backup. Fix from the Dec 18 debug log: after Discover was re-linked, two interest payments were counted twice (9/30 and 10/31), which broke the October statement check; such copies now merge automatically.
 - v1.90.0: New "Work reimbursement" category (neither spending nor income). Split one transaction in two from its details (e.g. $400 reimbursement inside a payout); Undo split puts it back; statement imports still match the bank's full amount. CDs are investments: Marcus CD ••6866 moved to Investments on both phones, shows as a CD position (not cash ready to invest); new CDs land there on a first sync. Everything in an investment account is Investing (fees, foreign tax, buys, sells, transfers), on new syncs and existing rows, and the category is locked there. Offline fix: the app could open as a months-old saved copy (v1.30.0) when the network failed; the offline copy is now only the current version's, old saved copies under any name are deleted, and an older copy that still loads can't save and asks you to reload.
 - v1.89.2: 401(k) opening balances ("balanceForward") no longer count as income. The existing rows are removed and are not imported again.
 - v1.89.1: Fixed the savings account ending 7566 showing twice (Discover moved to Capital One and the bank sync sent both). The old Discover entry is folded into Capital One 360 and ignored from now on.
