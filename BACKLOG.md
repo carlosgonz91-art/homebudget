@@ -22,7 +22,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 Items picked for the next release. Numbered so they are easy to refer to.
 
-1. Statements from Google Drive card: move the line "New statements you save to your Statements folder in Google Drive are imported here automatically" under an ⓘ, like the other cards. Keep the card free of extra visible text.
+1. Google Drive statements card: rename the title to "Automatic statement import". Merge the top line ("New statements you save to your Statements folder…") and the ⓘ About text ("…imported when you open the app. Google asks you to sign in again about once an hour…") into one short ⓘ info message right under the title. Remove "Checked 9 h ago": the import is automatic, so don't show a last-checked time.
 2. Categories & rules card, "Share with another phone": move the line "Send your rules and categories to Hannah's phone…" under an ⓘ.
 3. Share backup (Settings → Backup → Profile file) doesn't work. Likely the backup (about 44 MB with PDFs) takes too long to build, so the phone no longer allows sharing, or it's too big for the share menu. Check the debug log; fix it so sharing always opens, or offer a smaller backup without PDFs.
 
