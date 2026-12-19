@@ -34,7 +34,9 @@ Items picked for the next release. Numbered so they are easy to refer to.
    - Merge Restore and "Restore another backup…" into one Restore button that lets you pick which backup.
 6. Use that same heading pattern (title · status/last time · ⓘ) on every other card where it fits, e.g. Banks last sync and Drive "checked 9 h ago".
 7. "This device's name" field: it's a unique name that's added to every file the app saves (backups, exports, logs), not just a device name. Rename the label to say that, and keep any explanation in the ⓘ.
-8. Import files box: rewrite "Add any mix of PDF statements, CSV and OFX/QFX files, as many as you like". Make it short and centered, e.g. "Add statements: PDF, CSV or OFX", and check that it looks good in the box at phone size.
+8. Import files box: rewrite "Add any mix of PDF statements, CSV and OFX/QFX files, as many as you like". Make it short and centered, e.g. "Add statements: PDF, CSV or OFX", and check that it looks good in the box at phone size. Also show that you can add several files at once with something visual (e.g. a stacked-files icon), not more words.
+9. Backup setup: let me pick my own folder (I keep other apps' backups there). Google Drive: folder picker. Phone: pick a folder if the phone allows it. If I don't pick one, create "HomeBudget backup" as now.
+10. Saving files (profile, debug log, Export for Claude, CSV): let me choose where each one goes, or set a default location, e.g. a Google Drive folder I choose once.
 
 ## Later
 
