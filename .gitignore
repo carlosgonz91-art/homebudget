@@ -2,3 +2,6 @@
 !icon7-*.png
 !favicon7-32.png
 !apple-touch-icon7.png
+# real household data for the browser tests: never commit
+tests/browser/data/
+node_modules/

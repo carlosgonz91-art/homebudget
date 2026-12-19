@@ -4,6 +4,8 @@ Your data stays in your browser (IndexedDB) and is never sent anywhere. It reads
 and PDF form, and can pull balances and transactions from your banks through SimpleFIN.
 Live at https://carlosgonz91-art.github.io/homebudget/
 
+**Working on this with Claude?** Point it at this repo and say "read CLAUDE.md and continue".
+
 ## Folders
 | Path | What it is |
 |---|---|
@@ -12,6 +14,8 @@ Live at https://carlosgonz91-art.github.io/homebudget/
 | `build.py` | Builds `index.html` from the source and pdf.js |
 | `index.html` | The built app that GitHub Pages serves. **Never edit by hand**, every build overwrites it |
 | `tests/` | `test_core.js` and `audit_test.js`. They read the built `index.html`, so build first |
+| `tests/browser/` | Browser tests (Playwright, fake Google Drive); see its README |
+| `CLAUDE.md`, `docs/AI-HANDOFF.md`, `BACKLOG.md` | For Claude: how Carlos works, the state of the app, what's next |
 | `sw.js` | Service worker: keeps a copy of the app so it opens offline |
 | `manifest.webmanifest`, `*.png` | Install-as-an-app settings and icons |
 

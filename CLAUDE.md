@@ -3,6 +3,9 @@
 Paste the contents of this file into the Claude Project instructions, or attach the file
 to the chat. It explains the project and, more importantly, how Carlos wants to work.
 
+**New session? Start here:** read this file, then `docs/AI-HANDOFF.md` (state of the app, code map,
+data safety, how to get test data, lessons learned), then `BACKLOG.md`. Then carry on.
+
 ## How to work with Carlos
 
 He has ADHD. Ideas and bugs arrive constantly, often while he is in the middle of
@@ -42,7 +45,9 @@ Do not make that call alone.
 - After a build, send `HomeBudget.html` (the built `index.html`) to him, and save a copy to his
   Downloads folder when his PC is linked.
 - Test on Android phone sizes and desktop only. No iPhone work. The two phones that matter: Hannah's Pixel 9 and Carlos's Pixel 10 (Chrome, installed app).
-- Check visual changes with screenshots. Keep screenshots and test scripts out of the repo.
+- Check visual changes with screenshots. Browser tests live in `tests/browser` (see its README).
+  Screenshots and household data never go in the repo: it is public. Test profiles go in
+  `tests/browser/data/`, which is git-ignored.
 - Clean UI, minimal text. Never put messages, hints or explanations out in the open. If a line isn't essential, delete it. If it's useful help, it goes in the ⓘ next to the card title. Buttons go side by side in one group per card, never stacked or split. Before shipping, check every screen you touched for extra text.
 - The whole app should look and behave the same: buttons, tab bars, cards, charts, colors and
   text sizes follow one pattern.
@@ -64,7 +69,9 @@ Live at https://carlosgonz91-art.github.io/homebudget/
 | `src/homebudget.src.html` | The real source. Edit this one. |
 | `index.html` | Built output that GitHub Pages serves. Never edit by hand, the build overwrites it. |
 | `build.py` | Builds `index.html` from the source and pdf.js |
-| `tests/test_core.js`, `tests/audit_test.js` | Tests. They read the built `index.html`, so build first. |
+| `tests/test_core.js`, `tests/audit_test.js` | Unit tests. They read the built `index.html`, so build first. |
+| `tests/browser/` | Browser tests (Playwright, fake Google Drive). `bash tests/browser/run-all.sh` runs everything. |
+| `docs/AI-HANDOFF.md` | Handoff for a new Claude session: state, code map, lessons. |
 | `sw.js` | Service worker, keeps a copy so the app opens offline |
 | `BACKLOG.md` | The running list of bugs and ideas |
 
@@ -76,7 +83,8 @@ node tests/test_core.js
 node tests/audit_test.js
 ```
 
-Both tests should end with "ALL ... PASSED".
+Both tests should end with "ALL ... PASSED". For UI or storage changes also run
+`bash tests/browser/run-all.sh` (needs the profiles in `tests/browser/data/`).
 
 ## Releasing a change
 
