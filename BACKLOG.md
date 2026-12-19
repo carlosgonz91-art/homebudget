@@ -26,6 +26,14 @@ Items picked for the next release. Numbered so they are easy to refer to.
 2. Categories & rules card: put the "Share with another phone" text in the card's ⓘ next to the title and drop the subheading. Put all the buttons together in one group (Review uncategorized, Apply rules, Share rules, Import rules), side by side, not stacked or split into a top and bottom group. Shorten the wording so they fit (e.g. "Review 1", "Apply rules").
 3. Share backup (Settings → Backup → Profile file) doesn't work. Likely the backup (about 44 MB with PDFs) takes too long to build, so the phone no longer allows sharing, or it's too big for the share menu. Check the debug log; fix it so sharing always opens, or offer a smaller backup without PDFs.
 4. App-wide pass on every card: (a) clean UI, minimal text. Delete pointless messages and hints, and no explanation paragraphs in the open. Each card's help text goes in one ⓘ next to its title, in the same place on every card. (b) Buttons sit side by side when they fit and live together in one group per card, not stacked one per line or split between the top and bottom. Shorten labels if needed. Screenshot every card at phone size to check.
+5. Backup card:
+   - One title only. Drop the "Backup & help" + "Automatic backup" title-and-subtitle pair.
+   - Use the Profile file heading style: title · last backup today 12:27 AM · 43.7 MB, then ⓘ.
+   - "On" in bold green, "Off" in gray.
+   - Rename "Change" so it says what it does (it opens backup settings: location, PDFs, turn off).
+   - Merge Restore and "Restore another backup…" into one Restore button that lets you pick which backup.
+6. Use that same heading pattern (title · status/last time · ⓘ) on every other card where it fits, e.g. Banks last sync and Drive "checked 9 h ago".
+7. "This device's name" field: it's a unique name that's added to every file the app saves (backups, exports, logs), not just a device name. Rename the label to say that, and keep any explanation in the ⓘ.
 
 ## Later
 
