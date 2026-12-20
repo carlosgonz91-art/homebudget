@@ -20,15 +20,62 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-Items picked for the next release. Numbered so they are easy to refer to.
+Items picked for the next release. Numbered so they are easy to refer to. Added Dec 19, 2026 from a full design review against Monarch, Copilot and Rocket Money (no household figures here: the repo is public).
 
-- _(empty)_
+**Wrong numbers**
+1. "Budget left" ignores spending in categories with no budget, so it shows more left than there is.
+2. Saving-up budgets (e.g. Travel, Kids with nothing spent yet) inflate "left to spend". Treat them as savings goals (like Monarch's non-monthly budgets).
+3. No warning when the spending pace runs over the month's budget. Say it in plain words on the hero card.
+4. Big refunds count as income, and the % vs last month has no cap (a test showed "▲3,045,526%"). Refunds should reduce spending in their category; show "way up" past a sane limit.
+5. With unusual data, spending totals disagree between the hero card, the donut/Budgets and the raw rows (3,000-row stress test). Real data matches; trace it anyway.
+6. The cumulative "Spent" line can dip downward (curve smoothing or refunds).
+7. Bills card shows three different totals for the same bills (Per month / Next month / Paid).
+8. Invest: gain/loss headline contradicts the value chart; prices are stamped days older than the chart.
+9. Invest value chart has a short bump that looks like something counted twice. Check.
+10. Bills expected last month still show as "Not paid yet" in the new month. Ask "Did this stop?" instead (Rocket Money).
+11. Variable-bill estimate is too low in winter (uses a low average). Weight recent bills more.
+12. Invest empty message says investment accounts are linked when none are.
+13. Backup option says "A file on this computer" on a phone.
+
+**Android behavior**
+14. Back button doesn't close popups (it navigates instead).
+15. Transaction popup focuses the Note box, so the keyboard covers half the screen right away.
+16. Popups are centered; use bottom sheets (thumb reach).
+17. Toasts cover charts mid-screen; place them just above the tab bar.
+18. Stat cards cut off at 375 px ("28% vs No..."). Check every screen at 375 px.
+
+**Design**
+19. Overview is very long (about 7–8 screens at 375 px). Keep hero, left to spend, upcoming bills, recent transactions.
+20. Move Markets (API key box) and empty cards off Overview.
+21. Header: move the version badge to Settings, shrink the alert to a small dot.
+22. Bottom bar has 6 tabs; Android guideline is 3–5. Move Audit into Settings.
+23. Budget bars colored by pace (green/yellow/red) with a "today" marker, not by category color.
+24. Suggested budgets use one month only; use a 3-month average, rounded up.
+25. Tap a budget row to edit; drop the pencil buttons.
+26. Activity: date headers (Today, Yesterday, Dec 16), shorter rows, filters as chips.
+27. Activity: tap row → bottom sheet with a category grid; a swipe review queue (Copilot/Monarch). No dropdown on every row.
+28. Clean merchant names ("Amazon.Com*2k4l9", "Netflix Com") and add logos.
+29. Hide or group 401(k) "contribution" rows in Activity.
+30. Transfers shown gray, not green like income.
+31. Search by amount ("$14", "-14.72") and with typos.
+32. Transaction popup: rename merchant, exclude from budget, tags, delete. Move its inline help text to the ⓘ.
+33. "Gas" means car fuel and the gas utility. Split them; add an "EV charging" category.
+34. Clean bill names (e.g. HOA shows as "Online Payment").
+35. Donut colors distinct (Housing vs Subscriptions); fix truncated bill text; consistent cents.
+36. Shorter welcome screen.
 
 ## Later
 
-Not scheduled. Ideas, nice-to-haves, things that need more thought.
+Ideas for a gig-work household.
 
-- _(empty)_
+- Weekly gig income by app (DoorDash, Instacart, Spark, Flex, Favor) with a trend.
+- "Safe to spend this week" for irregular income.
+- Tax set-aside from gig pay plus quarterly estimate reminders.
+- EV charging linked to DashMap miles for deductions.
+- Subscription price-increase alerts.
+- Month in review card.
+- Cash flow forecast after upcoming bills.
+- Who spent it (Carlos / Hannah) and assign transactions for review.
 
 ## Needs detail
 

@@ -9,7 +9,7 @@ Last updated with v1.94.0 (Dec 19, 2026).
 ## The people
 
 - **Carlos** owns the app and the repo. He has ADHD and wants short, bulleted answers. Ideas come in
-  bursts: log them, don't act on them until he says **"build the patch"** (the full rule is in CLAUDE.md).
+  bursts: log them, don't act on them until he says **"build the patch"** or **"build the latest version"** ("work on this now" = that one item only) (the full rule is in CLAUDE.md).
   He's blunt when something is wrong. Own the mistake in one line and fix it. No long apologies.
 - **Hannah**, his wife, uses it on her own phone with her own copy of the data.
 - Phones: Hannah has a Pixel 9 and Carlos a Pixel 10, both Chrome with the app installed. Desktop is a
@@ -85,7 +85,7 @@ bash tests/browser/run-all.sh                                           # everyt
 ```
 Details are in `tests/browser/README.md`. The browser tests use a fake Google Drive (`fake-drive.js`), so
 nothing goes over the network. Before shipping UI changes, run `screenshots.js` and `text-fit.check.js`
-and look at the screenshots at 412 px wide (Pixel), in light and dark mode.
+and look at the screenshots at 412 px and 375 px wide (Pixel; Carlos's phone reports 375), in light and dark mode.
 
 ## Releasing
 
