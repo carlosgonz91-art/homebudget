@@ -98,7 +98,7 @@ const waitIdle = p => p.waitForFunction(() => !BK.busy, null, { timeout: 60000 }
   ok('1 setup: holds every PDF on this device', parsed && parsed.files.length === blobCount && parsed.pdfs === true, { inFile: parsed && parsed.files.length, onDevice: blobCount, listed: pdfCount });
   ok('1 setup: says what is not included', parsed && parsed.notIncluded.some(x => /SimpleFIN/.test(x)));
   ok('1 setup: settings included (Google client id)', parsed && parsed.settings['hb-gd'].cid === 'x.apps.googleusercontent.com');
-  ok('1 setup: last backup shown', !!cfg.at && /Last backup today/.test(await p.$eval('#s-data', e => e.innerText)));
+  ok('1 setup: last backup shown', !!cfg.at && /Backed up today/.test(await p.$eval('#s-data', e => e.innerText)));
   R.sizeMB = (L1[0].size / 1e6).toFixed(1);
   await (await p.$('#s-data')).screenshot({ path: SHOTS + '/bk-2-on.png' });
 

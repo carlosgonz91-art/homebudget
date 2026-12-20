@@ -23,7 +23,7 @@ const R = {}, fail = []; const ok = (n, c, i) => { R[n] = c ? 'PASS' : 'FAIL ' +
   R.saveLines = await p.$$eval('.svl', x => x.map(e => e.innerText));
   ok('save line on Rules and Profile cards', R.saveLines.length >= 2 && R.saveLines.every(t => /Saves to Google Drive → Budget logs · Change/.test(t)), R.saveLines);
   R.drive = await p.$eval('#s-gdrive', e => e.innerText);
-  ok('Drive card shows Connected and the folder', /Connected · Statements folder/.test(R.drive) && /[Cc]hecked/.test(R.drive), R.drive.slice(0, 200));
+  ok('Drive card shows Connected and the folder', /Connected/.test(R.drive) && /Google Drive → Statements · Change/.test(R.drive) && /[Cc]hecked/.test(R.drive), R.drive.slice(0, 200));
   // Export rules → Drive folder
   await p.click('[data-act=rulesexp]'); await p.waitForSelector('#dlgSel'); R.expOpts = await p.$$eval('#dlgSel option', o => o.map(x => x.textContent));
   ok('Export rules asks Drive folder or device', R.expOpts[0] === 'Google Drive → Budget logs', R.expOpts);
