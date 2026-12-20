@@ -20,7 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-1. Banks & accounts card: put it back exactly how it was in v1.94.0: "Connected · SimpleFIN" on the first line, "Synced …" under it, buttons Sync · SimpleFIN ↗ · Disconnect. No "Change" link (added in v1.95.0).
+1. Banks & accounts card: keep "Connected" where it is now (next to the title, v1.95.0). Remove the "Change" link from the SimpleFIN line. Bring back the old buttons: Sync · SimpleFIN ↗ · Disconnect.
 
 ## Later
 
