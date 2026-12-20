@@ -63,7 +63,7 @@ const sp = path.join(SHOTS, 'synthetic-money.json'); fs.writeFileSync(sp, JSON.s
         const months = [...new Set(S.txns.map(t => t.date.slice(0, 7)))].filter(m => m <= todayISO().slice(0, 7)).sort().reverse().slice(0, 14);
         let n = 0; const wait = () => new Promise(r => setTimeout(r, 30));
         for (const m of months) {
-          const x = calc(m), L = left(m, x); UI.month = m; UI.tab = 'dash'; UI.wtab = Object.assign(UI.wtab || {}, { spend: 'cat' }); render(); await wait();
+          const x = calc(m), L = left(m, x); UI.month = m; UI.tab = 'dash'; UI.wt = Object.assign(UI.wt || {}, { spend: 'cat' }); render(); await wait();
           const q = s => document.querySelector(s), tile = k => { const e = q('.hxt[data-k=' + k + '] b'); return e ? money(e.textContent) : null; };
           if (q('.hxt')) {
             n += near(m + ' hero income', tile('in'), x.income);
@@ -77,6 +77,14 @@ const sp = path.join(SHOTS, 'synthetic-money.json'); fs.writeFileSync(sp, JSON.s
             n += near(m + ' donut rows add up to center', sum, money(dv.textContent), rows.length * 0.5 + 1);
           }
           const bw = document.querySelector('.bwt b'); if (bw && L.planned > 0) { const lab = bw.parentElement.textContent; n += near(m + ' overview budgets left', money(bw.textContent) * (/over/.test(lab) ? -1 : 1), L.left); }
+          // People view: the rows add up to the month's spending
+          if (!(S.people || []).length) { S.people = ['Test', 'Carlos', 'Hannah']; }
+          UI.wt.spend = 'who'; render(); await wait();
+          const wt = q('.whot b'); if (wt) { n += near(m + ' people: spent = spending', money(wt.textContent), x.spend); const pr = [...document.querySelectorAll('.whot ~ .cr .crh b')].map(e => money(e.textContent)); n += near(m + ' people rows add up', pr.reduce((a, v) => a + v, 0), x.spend, pr.length * 0.5 + 1); }
+          UI.wt.spend = 'cat';
+          // Month in review (finished months): income and spent match the transactions
+          const mr = q('.mrev'); if (mr) { const st = [...mr.querySelectorAll('.stile')].map(e => [e.querySelector('small').textContent, money(e.querySelector('b').textContent)]); const g = k => (st.find(z => z[0] === k) || [])[1];
+            n += near(m + ' review income', g('Income'), x.income); n += near(m + ' review spent', g('Spent'), x.spend); n += near(m + ' review saved/short', g('Saved') != null ? g('Saved') : -g('Short'), x.income - x.spend); }
           // Budgets tab
           UI.tab = 'budgets'; render(); await wait();
           const big = q('.big'); if (big && L.planned > 0) { const lab = (q('.bth') || big.previousElementSibling || {}).textContent || ''; n += near(m + ' budgets tab left', money(big.textContent) * (/Over/.test(lab) ? -1 : 1), L.left); }
@@ -88,6 +96,18 @@ const sp = path.join(SHOTS, 'synthetic-money.json'); fs.writeFileSync(sp, JSON.s
         UI.tab = 'dash'; UI.month = months[0]; render(); await wait();
         const tn = [...document.querySelectorAll('p,div,span')].find(e => /net over \d+ months?/.test(e.textContent) && e.children.length === 0);
         if (tn) { const k = +tn.textContent.match(/over (\d+)/)[1], ms = trendMonths().slice(-k); const want = ms.reduce((a, m) => { const y = calc(m); return a + y.income - y.spend; }, 0); n += near('trends net over ' + k + ' months', money(tn.textContent), want, 2); }
+        // Gig income: this week and this year = the gig deposits, found on their own here
+        const GRE = /door ?dash|dasher|instacart|maplebear|spark ?driver|walmart ?spark|\bspark\b|amazon ?flex|amzn ?flex|\bfavor\b|\buber\b|\blyft\b|grubhub|shipt|roadie|veho/i;
+        const gig = S.txns.filter(t => t.amount > 0 && INC.includes(t.cat) && t.cat !== 'Interest' && !t.excl && GRE.test(t.desc));
+        const gs = document.querySelector('.gigb'); if (gs) { const sec = gs.closest('section'), T = todayISO(), dw = (new Date(T + 'T12:00:00').getDay() + 6) % 7, mon = new Date(Date.parse(T + 'T00:00:00Z') - dw * 864e5).toISOString().slice(0, 10);
+          const wk = gig.filter(t => t.date >= mon && t.date <= T).reduce((a, t) => a + t.amount, 0), yr = gig.filter(t => t.date.startsWith(T.slice(0, 4))).reduce((a, t) => a + t.amount, 0);
+          const tl2 = [...sec.querySelectorAll('.stile')].map(e => [e.querySelector('small').textContent, money(e.querySelector('b').textContent)]);
+          n += near('gig this week', (tl2.find(z => z[0] === 'This week') || [])[1], wk);
+          n += near('gig this year', money(sec.querySelector('h2').textContent.split('·')[1]), yr);
+          const pct = S.gigTax == null ? 25 : S.gigTax; n += near('gig tax set-aside', (tl2.find(z => z[0] === 'Taxes') || [])[1], wk * pct / 100); }
+        // Cash flow: After = Cash now - Going out
+        const cf = [...document.querySelectorAll('section')].find(e => /Cash flow/.test((e.querySelector('h2') || {}).textContent || ''));
+        if (cf) { const v = [...cf.querySelectorAll('.stile')].map(e => [e.querySelector('small').textContent, money(e.querySelector('b').textContent)]), g = k => (v.find(z => z[0] === k) || [])[1]; n += near('cash flow: after = cash - going out', g('After'), g('Cash now') - g('Going out'), 1.5); }
         // Bills: Paid + Still due = This month
         const tl = [...document.querySelectorAll('.stiles .stile')].map(e => [e.querySelector('small').textContent, money(e.querySelector('b').textContent)]);
         const tv = k => (tl.find(x => x[0] === k) || [])[1];

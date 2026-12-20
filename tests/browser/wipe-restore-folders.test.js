@@ -165,7 +165,9 @@ const SFURL = 'https://user:pass@beta-bridge.simplefin.org/simplefin';
   // ===== F. investments order on Carlos's data =====
   ({ ctx, p } = await newPage(b));
   await loadProfile(p, DATA + '/real.json');
-  await p.evaluate(() => { UI.tab = 'dash'; render(); }); await p.waitForTimeout(1200); const ivc = await p.$('.ivl2'); if (ivc) await ivc.scrollIntoViewIfNeeded(); await p.screenshot({ path: SHOTS + '/n-invest.png' }); R.invText = (await p.evaluate(() => document.querySelector('main, #app').innerText)).slice(0, 600); const order = await p.$$eval('.ivr2a b', x => x.map(e => e.textContent));
+  await p.evaluate(() => { UI.tab = 'dash'; render(); }); await p.waitForTimeout(1200); const ivc = await p.$('.ivl2'); if (ivc) await ivc.scrollIntoViewIfNeeded(); await p.screenshot({ path: SHOTS + '/n-invest.png' }); R.invText = (await p.evaluate(() => document.querySelector('main, #app').innerText)).slice(0, 600); // v1.95: Investments left Overview for the Invest tab, so read the order there
+  await p.evaluate(() => { UI.tab = 'invest'; render(); }); await p.waitForTimeout(800);
+  const order = await p.$$eval('.ivh', x => x.map(e => e.textContent.replace(/^›/, '')));
   R.invOrder = order;
   const gi = n => /401|403/.test(n) ? 0 : /\bIRA\b/i.test(n) ? 1 : /Certificate|\bCD\b/i.test(n) ? 3 : 2, seq = order.map(gi);
   ok('F investments grouped: retirement, then cash management, then CDs', order.length >= 4 && seq.every((v, i) => !i || v >= seq[i - 1]), { order, seq });

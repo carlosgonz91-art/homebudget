@@ -84,7 +84,8 @@ node tests/audit_test.js
 ```
 
 Both tests should end with "ALL ... PASSED". For UI or storage changes also run
-`bash tests/browser/run-all.sh` (needs the profiles in `tests/browser/data/`).
+`bash tests/browser/run-all.sh` (needs the profiles in `tests/browser/data/`). For anything that touches money,
+`node tests/browser/money.check.js` must pass: it checks every total on every screen against the raw transactions.
 
 ## Releasing a change
 

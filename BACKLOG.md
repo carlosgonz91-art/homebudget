@@ -20,25 +20,14 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-1. Normalize every button across the whole app: buttons that do the same thing look the same (e.g. the Disconnect buttons in Settings differ today). Use an icon where it makes sense; when the icon explains itself (close, edit, delete, share, download, refresh), the button is icon-only with an aria-label and no text. One style per action everywhere.
+Nothing yet.
 
 ## Later
 
-Left over from v1.95.0 (not done, on purpose):
 - Merchant logos. Needs an outside logo service, which would send merchant names off the phone. Ask Carlos first.
-- Swipe review queue for new transactions (Copilot/Monarch style). v1.95 has the category grid; the queue is its own feature.
-- Tags on transactions, and deleting a transaction. Bank rows come back on the next sync, so "Leave out of spending" is the safe option for now.
-
-Ideas for a gig-work household.
-
-- Weekly gig income by app (DoorDash, Instacart, Spark, Flex, Favor) with a trend.
-- "Safe to spend this week" for irregular income.
-- Tax set-aside from gig pay plus quarterly estimate reminders.
-- EV charging linked to DashMap miles for deductions.
-- Subscription price-increase alerts.
-- Month in review card.
-- Cash flow forecast after upcoming bills.
-- Who spent it (Carlos / Hannah) and assign transactions for review.
+- Deleting a transaction. Bank rows come back on the next sync, so "Leave out of spending" is the safe option for now.
+- EV charging linked to DashMap miles for deductions (DashMap is a separate app/repo).
+- Assigning a transaction to the other person for review. Each phone keeps its own copy of the data, so this needs a shared place first.
 
 ## Needs detail
 
@@ -50,6 +39,7 @@ Logged but too vague to act on yet.
 Shipped items, newest first. Keep the version number so it is possible to trace when
 something changed.
 
+- v1.96.0: **Buttons normalized app-wide**: one icon/label rule per action (icon only for edit, delete, close, share, download, copy, refresh and page arrows, with screen-reader labels and tooltips; icon + text for main actions like Sync, Back up now, Disconnect, Add, Import/Export, Restore, Settings; a chevron instead of a typed ›); every Disconnect looks the same. **Review queue**: new and uncategorized transactions one at a time (tap a category, "Looks right", Skip; swipe right/left), from Activity and the Recent card (`tests/browser/review.test.js`). **Tags** on transactions (shown on rows, search with #tag). **Gig income** card: this week by app, last 8 weeks, tax set-aside % with the next estimated payment date, "Spendable this week" (also on Budgets). **Price went up** badge on bills. **Month in review** card for finished months. **Cash flow** card: cash now, bills and card balances going out in 30 days, what's left. **People**: household names in Preferences, account owners (from account names, editable), Spending → People tab. Money check now also covers people, month in review, gig income and cash flow (590 checks, all pass).
 - v1.95.1: Banks & accounts: "Change" link removed from the SimpleFIN line; the old buttons are back (Sync · SimpleFIN ↗ · Disconnect); "Connected" stays next to the title.
 - v1.95.0: **Money matches everywhere** (new `tests/browser/money.check.js` checks every month of both phones plus a synthetic profile: hero, donut, Budgets, Trends, bills, net worth, Invest; it catches the old bugs: some months' spending was too high on the donut/Budgets, and "Budget left" was too high every month). Budget left counts spending with no budget; save-up budgets (roll over on) shown on their own and kept out of Left to spend; one `budSum()` feeds every screen. Donut, Budgets groups and month card add up to Spending (refunds that outweigh a category show as "Refunds & credits"). Refunds go back to the merchant's category instead of income. Pace counts bills once and adds bills still due; hero warns "On pace to go $X over budget". % vs last month caps at "3× Nov". Bills tiles: Paid + Still due = This month; bills more than 10 days late ask "Did these stop?" (Stopped / Still paying); winter estimates use the same month last year; generic bank names ("Online Payment") show the category (HOA); the gas utility labelled Natural gas. Invest: "Updated <date>" plus a warning for an account whose bank sent nothing new; "Gain since bought"; honest empty text. Android: Back closes popups and keeps your place, Back returns to Activity; no keyboard on popup open; edit popups slide up from the bottom; toasts above the tab bar; hero tiles fit at 375 px (`tests/browser/android.test.js`). Budget bars colored by pace with a today tick; tap a budget row to edit; suggestions add a 10% cushion to swinging categories. Activity: clean merchant names, date headers, shorter rows, no dropdown per row, transfers gray, investment-account entries grouped behind one line, search by amount ("$14", "-14.72") and with one typo, compact filters. Transaction popup: category chip grid, "Leave out of spending and budgets", help in the ⓘ. EV charging category. Subscriptions color distinct from Housing; net worth rounded. Overview: Recent transactions card; Investments and Markets hidden by default (Edit widgets brings them back), Markets key moved to Settings → Preferences; bills capped at 5. Audit moved from the tab bar into Settings (5 tabs). Header: version badge off on phones, smaller message button. Settings status cards share one layout (status in title, where + Change, when, one button row). Shorter welcome screen.
 - v1.94.0: Automatic statement import shows "Connected · Statements folder" (link) and when it last checked. Banks card shows "Connected · SimpleFIN" and last sync the same way. "Share rules" → Export rules (Google Drive folder or this device, unique file name); Import rules can pick a rules file from Google Drive. One visible "Saves to Google Drive → <folder> · Change" line on the Rules and profile cards, and Change on the backup line; changing it opens the folder picker right there. "Profile file" card → "Export & import profile", buttons in a 2-column grid: Export profile · Import profile · Share profile · Export CSV · Export for Claude. Rules buttons: Apply rules · Export rules · Import rules (+ Review N uncategorized). Text-fit pass at Pixel 10 width: balanced wrapping app-wide (no 1-3 word last lines), bank names in the attention list get the full row, Invest gain/loss % on its own line, "CD interest", smaller account titles on phones.
