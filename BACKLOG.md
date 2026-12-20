@@ -20,7 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-Nothing yet.
+1. Normalize every button across the whole app: buttons that do the same thing look the same (e.g. the Disconnect buttons in Settings differ today). Use an icon where it makes sense; when the icon explains itself (close, edit, delete, share, download, refresh), the button is icon-only with an aria-label and no text. One style per action everywhere.
 
 ## Later
 
