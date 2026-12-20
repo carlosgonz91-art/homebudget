@@ -81,7 +81,12 @@ Ideas for a gig-work household.
 
 Logged but too vague to act on yet.
 
-- _(empty)_
+1. Make the status cards match: Automatic backup, Automatic statement import and Banks & accounts. Same layout and behavior on all three:
+   - title · status in green (On / Connected), or gray (Off / Not connected), then ⓘ
+   - line 1: where: "Google Drive → Budget logs · Change" / "Google Drive → Statements · Change" / "SimpleFIN"
+   - line 2 (gray): when: "Last backup today 12:27 AM · 43.7 MB · with PDFs" / "Checked 18 h ago · 123 files" / "Synced …"
+   - one button row: main action first (Back up now / Check now / Sync), then the rest
+   - folder changes through the same inline Change link on both Drive cards (drop the separate Change folder button), and the same button styles
 
 ## Done
 
