@@ -72,6 +72,15 @@ Items picked for the next release. Numbered so they are easy to refer to. Added 
    - one button row: main action first (Back up now / Check now / Sync), then the rest
    - folder changes through the same inline Change link on both Drive cards (drop the separate Change folder button), and the same button styles
 
+**Consistency (app-wide)**
+38. Anything that does the same job looks and works the same everywhere, not just the three status cards. Audit every screen and make one pattern each for:
+   - status cards (connected services, backups, imports)
+   - list rows (transactions, bills, accounts, holdings, budgets): same height, icon, name, amount, tap → same bottom sheet
+   - tab switchers / segmented controls, month pickers, filters
+   - buttons and button rows (main action first, same styles), Change / edit links
+   - empty states, toasts, confirm dialogs, ⓘ help
+   - charts: same colors, axes, legends and tap behavior
+
 ## Later
 
 Ideas for a gig-work household.
