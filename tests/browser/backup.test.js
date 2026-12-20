@@ -12,20 +12,29 @@ const live = () => Object.values(D.files).filter(f => !f.trashed);
 function driveRoute(ctx) {
   return ctx.route('https://www.googleapis.com/**', async r => {
     const req = r.request(), u = new URL(req.url()), m = req.method(), path = u.pathname;
-    const H = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'Location', 'content-type': 'application/json' };
+    const H = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'Location, Range', 'content-type': 'application/json' };
     const J = (o, st) => r.fulfill({ status: st || 200, headers: H, body: JSON.stringify(o) });
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: Object.assign({ 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, H) });
     if (path === '/drive/v3/about') return J({ user: { emailAddress: 'me@x.com' } });
     let mm;
     if (path.startsWith('/upload/session/')) {
+      // Google's resumable protocol: pieces with Content-Range, 308 + Range while incomplete, the file only when all bytes are in
       const sid = path.split('/').pop(), ses = D.sessions[sid]; D.puts++;
       if (D.crash) return r.abort('connectionreset');            // the phone lost signal mid-upload: nothing is committed
-      const body = req.postDataBuffer() || Buffer.alloc(0);
-      let f = ses.id ? D.files[ses.id] : null;
-      if (!f) { const id = 'F' + (++D.n); f = D.files[id] = Object.assign({ id, trashed: false, revisions: 0 }, ses.meta); }
-      else if (ses.meta && ses.meta.name) f.name = ses.meta.name;
-      f.content = body.toString('utf8'); f.size = body.length; f.revisions++; f.modifiedTime = new Date().toISOString();
-      return J({ id: f.id, size: String(f.size), modifiedTime: f.modifiedTime });
+      const cr = (req.headers()['content-range'] || ''), m1 = cr.match(/bytes (\d+)-(\d+)\/(\d+)/), m2 = cr.match(/bytes \*\/(\d+)/);
+      ses.parts = ses.parts || []; ses.got = ses.got || 0;
+      const R308 = () => r.fulfill({ status: 308, headers: Object.assign({}, H, ses.got ? { range: 'bytes=0-' + (ses.got - 1) } : {}), body: '' });
+      const finish = () => { let f = ses.id ? D.files[ses.id] : null; const body = Buffer.concat(ses.parts);
+        if (!f) { const id = 'F' + (++D.n); f = D.files[id] = Object.assign({ id, trashed: false, revisions: 0 }, ses.meta); } else if (ses.meta && ses.meta.name) f.name = ses.meta.name;
+        f.content = body.toString('utf8'); f.size = body.length; f.revisions++; f.modifiedTime = new Date().toISOString(); ses.done = f.id;
+        return J({ id: f.id, size: String(f.size), modifiedTime: f.modifiedTime }); };
+      if (m2 && !m1) { const total = +m2[1]; if (ses.done) return J({ id: ses.done, size: String(total) }); return ses.got === total && total > 0 ? finish() : R308(); }
+      if (!m1) { ses.parts = [req.postDataBuffer() || Buffer.alloc(0)]; ses.got = ses.parts[0].length; return finish(); } // a plain single PUT
+      const a = +m1[1], total = +m1[3];
+      if (D.dropAt != null && a >= D.dropAt) { D.dropAt = null; D.drops = (D.drops || 0) + 1; return r.abort('connectionreset'); } // signal lost once, mid-file
+      D.chunks = (D.chunks || 0) + 1;
+      if (a === ses.got) { const buf = req.postDataBuffer() || Buffer.alloc(0); ses.parts.push(buf); ses.got += buf.length; }
+      return ses.got >= total ? finish() : R308();
     }
     if ((mm = path.match(/^\/upload\/drive\/v3\/files(?:\/([^/]+))?$/))) {
       const id = mm[1] || null; if (id && (!D.files[id] || D.files[id].trashed)) return J({ error: { message: 'File not found' } }, 404);
@@ -140,6 +149,20 @@ const waitIdle = p => p.waitForFunction(() => !BK.busy, null, { timeout: 60000 }
   await p.evaluate(() => bkRun(false)); await waitIdle(p);
   cfg = await p.evaluate(() => bkCfg());
   ok('3 after the crash: next backup succeeds, error cleared', !cfg.err && JSON.parse(live().filter(f => f.appProperties)[0].content).state.txns[2].nick === 'never saved');
+
+  // ============ 3b. signal drops halfway through a big upload: it resumes where it stopped ============
+  D.chunks = 0; D.drops = 0; D.dropAt = 600 * 1024;
+  await p.evaluate(() => { S.txns[3].nick = 'resumed'; save(); bkSet({ hash: undefined }); }); await p.evaluate(() => bkRun(true)); await waitIdle(p);
+  cfg = await p.evaluate(() => bkCfg());
+  const rb = live().filter(f => f.appProperties)[0];
+  ok('3b drop mid-upload: resumed and finished', !cfg.err && D.drops === 1 && D.chunks > 2 && JSON.parse(rb.content).state.txns[3].nick === 'resumed', { err: cfg.err, drops: D.drops, chunks: D.chunks, size: rb.size });
+  ok('3b drop mid-upload: complete file, same size as sent', +rb.size === cfg.size, { stored: rb.size, sent: cfg.size });
+  ok('3b drop mid-upload: logged as resumed', (await p.evaluate(() => DL.buf.some(x => /resuming/.test(x.m)))));
+  // the error message is plain English, not "Backup failed: Backup failed: Failed to fetch"
+  D.crash = true; await p.evaluate(() => { S.txns[3].nick = 'x2'; save(); }); await p.evaluate(() => bkRun(false)); await waitIdle(p); D.crash = false;
+  cfg = await p.evaluate(() => bkCfg());
+  ok('3b lost signal: clear message', cfg.err && /connection dropped/.test(cfg.err.msg) && !/Backup failed/.test(cfg.err.msg), cfg.err);
+  await p.evaluate(() => bkRun(false)); await waitIdle(p);
 
   // ============ 4. location lost ============
   const fid = (await p.evaluate(() => bkCfg())).fileId; D.files[fid].trashed = true;

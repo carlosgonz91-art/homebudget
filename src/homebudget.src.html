@@ -4647,7 +4647,7 @@ async function gdSync(manual,all){
 const GDF='https://www.googleapis.com/drive/v3/files';
 async function gdReq(url,opt){
   const t=gdTok();if(!t) throw new Error('auth');opt=Object.assign({},opt||{});opt.headers=Object.assign({Authorization:'Bearer '+t},opt.headers||{});
-  const r=await fetch(url,opt);
+  let r;for(let i=0;;i++){try{r=await fetch(url,opt);break;}catch(e){if(i>=2||!netErr(e)) throw e;await sleep(1500*(i+1));}}
   if(r.status===401){try{localStorage.removeItem('hb-gdtok');}catch(e){}throw new Error('auth');}
   if(!r.ok){let m='';try{m=(await r.json()).error.message;}catch(e){}throw new Error(m||('Google Drive error '+r.status));}
   return r;
@@ -4788,7 +4788,7 @@ function sfCardHTML(){
   return T+hmeta('<b class="okg">Connected</b>')+'</h2>'+itipH(tip)+'<p class="bkline">SimpleFIN</p><p class="sub stwhen">'+(SF.last?'Synced '+bkWhen(SF.last*1000):'Not synced yet')+'</p>'
    +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.96.0';
+const APP_VERSION='1.96.1';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}
@@ -5429,14 +5429,39 @@ async function bkDriveFolder(c){
     if(c.fileId) throw bkErr('lost','The “HomeBudget backup” folder in Google Drive was deleted or moved to the trash.');}
   const F=await gdJson(GDF+'?fields=id&supportsAllDrives=true',{name:'HomeBudget backup',mimeType:'application/vnd.google-apps.folder'});bkSet({folderId:F.id});return F.id;
 }
-async function gdUploadBig(id,meta,blob){
-  const q='uploadType=resumable&supportsAllDrives=true&fields=id,size,modifiedTime';
-  const r=await gdReq('https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+id:'')+'?'+q,{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':'application/json','X-Upload-Content-Length':String(blob.size)},body:JSON.stringify(meta||{})});
-  const loc=r.headers.get('Location');if(!loc) throw new Error('Google Drive didn’t start the upload');
-  const u=await fetch(loc,{method:'PUT',headers:{'Content-Type':'application/json'},body:blob});
-  if(u.status===401){try{localStorage.removeItem('hb-gdtok');}catch(e){}throw new Error('auth');}
-  if(!u.ok){let m='';try{m=(await u.json()).error.message;}catch(e){}throw new Error(m||('Google Drive upload error '+u.status));}
-  return u.json();
+// Big files (a backup with statement PDFs is ~45 MB) go up in 8 MB pieces. If the phone's connection drops, the app asks
+// Google how much arrived and carries on from there, instead of failing and starting over from zero.
+// Nothing replaces the old backup until the last piece is in, so a failed upload never leaves a half file.
+const GD_CHUNK=(window.GD_TEST?256:8*1024)*1024; // must be a multiple of 256 KB (tests use small pieces)
+const sleep=ms=>new Promise(r=>setTimeout(r,window.GD_TEST?ms/100:ms));
+const netErr=e=>e&&(e.name==='TypeError'||/failed to fetch|network|load failed|connection/i.test(e.message||''));
+async function gdUploadBig(id,meta,blob,onProg){
+  const q='uploadType=resumable&supportsAllDrives=true&fields=id,size,modifiedTime',total=blob.size;
+  const start=async()=>{const r=await gdReq('https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+id:'')+'?'+q,{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':'application/json','X-Upload-Content-Length':String(total)},body:JSON.stringify(meta||{})});
+    const loc=r.headers.get('Location');if(!loc) throw new Error('Google Drive didn’t start the upload');return loc;};
+  const done=async u=>{if(u.status===401){try{localStorage.removeItem('hb-gdtok');}catch(e){}throw new Error('auth');}
+    if(!u.ok){let m='';try{m=(await u.json()).error.message;}catch(e){}throw new Error(m||('Google Drive upload error '+u.status));}return u.json();};
+  const rangeEnd=u=>{const h=u.headers.get('Range');const m=h&&h.match(/bytes=0-(\d+)/);return m?+m[1]+1:null;};
+  let loc=await start(),off=0,tries=0;
+  while(true){
+    const end=Math.min(total,off+GD_CHUNK);
+    try{
+      const u=await fetch(loc,{method:'PUT',headers:{'Content-Range':'bytes '+(total?off+'-'+(end-1):'*')+'/'+total},body:blob.slice(off,end)});
+      if(u.status===308){const r=rangeEnd(u);off=r!=null?r:end;tries=0;if(onProg) onProg(off/total);continue;}
+      if(u.status>=500&&u.status<600) throw new TypeError('Google Drive is busy ('+u.status+')');
+      return await done(u);
+    }catch(e){
+      if(!netErr(e)||++tries>6) throw e;
+      dlog('backup','Upload interrupted, resuming',{at:off,of:total,try:tries,err:String(e.message||e).slice(0,80)},'info');
+      await sleep([1,2,4,8,15,30][tries-1]*1000);
+      // ask Google how much it has; if it can't say, start a fresh upload (the old file stays as it was)
+      try{const s=await fetch(loc,{method:'PUT',headers:{'Content-Range':'bytes */'+total}});
+        if(s.ok) return await done(s);
+        if(s.status===308){const r=rangeEnd(s);off=r!=null?r:0;if(r==null) {loc=await start();off=0;}}
+        else if(s.status===404||s.status===410){loc=await start();off=0;}}
+      catch(e2){if(!netErr(e2)) throw e2;}
+    }
+  }
 }
 async function bkDrive(blob){
   let c=bkCfg();const name=c.fileName||('HomeBudget backup - '+fileSafe(devName()).replace(/-/g,' ')+'.json');
@@ -5455,7 +5480,7 @@ async function bkDrive(blob){
     catch(e){if(e.message==='auth') throw e;if(gdCfg().save&&gdCfg().save.own) throw e;}}
   bkSet({folderId:folder});
   const meta=id?{name}:{name,parents:[folder],mimeType:'application/json',appProperties:{hbBackup:bkCfg().dev},description:'HomeBudget keeps this one file up to date. Restore it from Settings → Automatic backup.'};
-  const R=await gdUploadBig(id,meta,blob);
+  const R=await gdUploadBig(id,meta,blob,p=>{if(BK.manual) busyShow('Backing up',Math.round(p*100)+'% sent');});
   if(R.size!=null&&+R.size!==blob.size) throw bkErr('write','Google Drive stored a different size than was sent. It will try again.');
   bkSet({fileId:R.id,fileName:name});
 }
@@ -5491,6 +5516,8 @@ function bkFail(kind,msg){
   if(!prev||prev.msg!==msg) dlog('backup','Backup failed',{kind,msg,to:c.to},kind==='auth'?'info':'warn');
   try{notesPaint();}catch(e){}if(UI.tab==='settings') render();
 }
+// back on Wi-Fi: run the backup that was waiting
+try{navigator.connection&&navigator.connection.addEventListener('change',()=>{const c=bkCfg();if(c.on&&c.wait==='wifi'&&navigator.connection.type!=='cellular') setTimeout(()=>bkRun(false),3000);});}catch(e){}
 async function bkRun(manual){
   const c=bkCfg();if(!c.on||BK.busy||UI.stale||SAVE_BLOCK) return false;
   BK.busy=true;let ok=false;clearTimeout(BK.timer);
@@ -5500,6 +5527,10 @@ async function bkRun(manual){
     if(c.to==='drive'&&!gdCanWrite()){
       if(manual){try{localStorage.setItem('hb-gdpend',JSON.stringify({k:'backup',at:Date.now()}));}catch(e){}gdSet({write:true});gdAuth();return false;}
       bkFail('auth','Sign in to Google to finish the backup.');return false;}
+    // automatic backups with statement PDFs (~45 MB) wait for Wi-Fi instead of using mobile data; Back up now always runs
+    const cn=navigator.connection;if(!manual&&c.to==='drive'&&c.pdfs&&cn&&(cn.type==='cellular'||cn.saveData)){bkSet({wait:'wifi',err:undefined});return false;}
+    BK.manual=!!manual;
+    if(c.wait) bkSet({wait:undefined});
     if(manual) busyShow('Backing up',c.pdfs?'With statement PDFs':'');
     const text=await bkBuild(c),blob=new Blob([text],{type:'application/json'});text.length;
     if(c.to==='drive') await bkDrive(blob);else if(c.to==='file') await bkFile(blob,manual);else await bkDevice(text,blob.size);
@@ -5508,7 +5539,7 @@ async function bkRun(manual){
     if(manual) toast('Backed up'+(c.to==='drive'?' to Google Drive':c.to==='file'?' to '+(c.handleName||'your file'):' on this phone'));
   }catch(e){
     const kind=e.bk||(e.message==='auth'?'auth':/quota|space|storage/i.test(e.message||'')?'write':'write');
-    bkFail(kind,e.bk?e.message:kind==='auth'?'Sign in to Google to finish the backup.':'Backup failed: '+(e.message||'unknown error')+'. The last backup was kept.');
+    bkFail(kind,e.bk?e.message:kind==='auth'?'Sign in to Google to finish the backup.':netErr(e)?'The connection dropped during the upload. The last backup was kept; it tries again on its own.':(e.message||'Unknown error')+'. The last backup was kept.');
     if(manual&&gdNeedFull(e,'backup')){bkSet({err:undefined});}else if(manual) toast(bkCfg().err.msg);
   }finally{BK.busy=false;if(manual) busyHide();try{notesPaint();}catch(e){}if(UI.tab==='settings') render();if(!ok) bkPoke(true);}
   return ok;
@@ -5564,7 +5595,7 @@ function bkCardHTML(){
       +(drv&&!(pick||(g.save&&g.save.own))?'<label class="fld">Share the folder with<span class="gdshr"><input type="email" id="gdShare" placeholder="email@gmail.com" autocomplete="off" spellcheck="false" value="'+esc(g.shareWith||'')+'"><button type="button" class="btn ghost small" data-act="gdshare">Save</button></span></label>':'')
       +'<label class="fld">Statement PDFs<select data-chg="bkpdf"><option value="1"'+(pd?' selected':'')+'>Include them (full restore'+(pdfMB?', about '+bkMB(pdfMB):'')+')</option><option value="0"'+(pd?'':' selected')+'>Leave them out (smaller, faster)</option></select></label>'
       +'<div class="bkbtns"><button class="btn small" data-act="bkstart">'+(c.on?'Save':'Start automatic backup')+'</button>'+(UI.bkSetup&&c.on?'<button class="btn ghost small" data-act="bkcancel">Cancel</button><button class="btn ghost small sfdc" data-act="bkoff">Turn off</button>':'')+(c.on?'':'<button class="btn ghost small" data-act="bkrestore">Restore</button>')+'</div></div>';};
-  let h='<section class="card" id="s-data"><h2>Automatic backup'+hmeta(c.on?'<b class="okg">On</b>':'<b class="offg">Off</b>')+'</h2>'+tip;const when=c.on&&!UI.bkSetup?'<p class="sub stwhen">'+(BK.busy?'Backing up…':c.at?'Backed up '+bkWhen(c.at)+(c.size?' · '+bkMB(c.size):'')+' · '+(c.pdfs?'with PDFs':'no PDFs'):'Not backed up yet')+'</p>':'';
+  let h='<section class="card" id="s-data"><h2>Automatic backup'+hmeta(c.on?'<b class="okg">On</b>':'<b class="offg">Off</b>')+'</h2>'+tip;const when=c.on&&!UI.bkSetup?'<p class="sub stwhen">'+(BK.busy?'Backing up…':c.wait==='wifi'?'Waiting for Wi-Fi · last one '+(c.at?bkWhen(c.at):'none yet'):c.at?'Backed up '+bkWhen(c.at)+(c.size?' · '+bkMB(c.size):'')+' · '+(c.pdfs?'with PDFs':'no PDFs'):'Not backed up yet')+'</p>':'';
   if(!c.on||UI.bkSetup) h+=setup();
   else{
     const where=c.to==='drive'?'Google Drive → '+fLink(F)+' · <button type="button" class="tlnk" data-act="savepick">Change</button>':c.to==='file'?esc(c.handleName||BK_TO.file):esc(BK_TO[c.to]||c.to);
