@@ -20,7 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-1. Banks & accounts card: remove the "Change" link on the SimpleFIN line (v1.95.0). It only opens the SimpleFIN website, and the key never needs changing. The line is just "SimpleFIN · 19 accounts". Fixing a bank stays in the "need attention" card (Fix at SimpleFIN).
+1. Banks & accounts card: put it back exactly how it was in v1.94.0: "Connected · SimpleFIN" on the first line, "Synced …" under it, buttons Sync · SimpleFIN ↗ · Disconnect. No "Change" link (added in v1.95.0).
 
 ## Later
 
