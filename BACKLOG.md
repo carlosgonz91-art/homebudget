@@ -36,6 +36,10 @@ Logged but too vague to act on yet.
 
 ## Done
 
+### v1.97.1
+- 401(k) line shows contributions only (dividends removed).
+- Overview: bigger In/Out to fill the purple card.
+
 ### v1.97.0
 - Overview hero: In/Out beside the net, budget left as one line with a bar (tiles removed).
 - Invest: 401(k) cards show contributions and dividends this year (tap for the start date); CD card shows interest this year, rate, maturity and time left. Bank name comes from the feed.

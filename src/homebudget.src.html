@@ -55,11 +55,11 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:2px 0 12px}h2{fon
 .hx::before,.hx::after{display:none}
 .hx{padding:22px 22px 16px}
 .hxh{display:flex;gap:12px;align-items:center;justify-content:space-between}
-.hxio{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto}
+.hxio{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 1 auto;min-width:0}
 .hxr{display:flex;align-items:baseline;gap:6px;padding:4px 6px;margin:-2px -6px;border-radius:10px;cursor:pointer;font-variant-numeric:tabular-nums}
 .hxr:hover{background:rgba(255,255,255,.12)}.hxr:focus-visible,.hxb:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.hxr span{font-size:13px;font-weight:600;opacity:.85}.hxr b{font-size:15px;font-weight:750}
-.hxr em{font-style:normal;font-size:12.5px;font-weight:700;min-width:38px;text-align:right}
+.hxr span{font-size:15px;font-weight:600;opacity:.85}.hxr b{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.hxr em{font-style:normal;font-size:14px;font-weight:700;min-width:44px;text-align:right}
 .hxr em.ok,.hxbh em.ok{color:#a7f3d0}.hxr em.bad{color:#ffe4e6}
 .hxb{display:block;margin:12px 0 2px;padding:6px 8px;margin-left:-8px;margin-right:-8px;border-radius:12px;cursor:pointer}
 .hxb:hover{background:rgba(255,255,255,.1)}
@@ -86,7 +86,7 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:2px 0 12px}h2{fon
 .hxtt span{color:#6b7280;font-weight:600}.hxtt b{font-size:14px}.hxtt em{font-style:normal;color:#4b5563}.hxtt i{font-style:normal;font-weight:700}.hxtt i.bad{color:#dc2626}.hxtt i.ok{color:#059669}
 .hxx{display:flex;justify-content:space-between;font-size:11px;font-weight:600;opacity:.7;margin-top:6px}
 @media (max-width:640px){.hxn{font-size:40px}.hxcw{height:120px}}
-@media (max-width:380px){.hxn{font-size:36px}.hxr{gap:4px}.hxr b{font-size:14px}.hxr em{min-width:34px;font-size:12px}}
+@media (max-width:380px){.hxn{font-size:36px}.hxr{gap:4px}.hxr span{font-size:13.5px}.hxr b{font-size:20px}.hxr em{min-width:38px;font-size:12.5px}}
 .hero{position:relative;overflow:hidden;border-radius:26px;padding:22px 22px 18px;color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 18px 40px -18px color-mix(in srgb,var(--g1) 70%,transparent)}
 .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.1);pointer-events:none}
 .hero::before{width:240px;height:240px;right:-70px;top:-110px}
@@ -3584,7 +3584,7 @@ function cdBuyDate(issuer,mat){
 // a CD's length in the words banks use: 12 weeks, 6 months, 1 year, 18 months, 2 years
 function cdTerm(days){if(days<84) return Math.round(days/7)+' weeks';const m=Math.round(days/30.44);return m%12===0?(m/12)+' year'+(m===12?'':'s'):m+' months';}
 // The line under an investment account that has no cost basis from the bank:
-// a 401(k) shows contributions and dividends this year (the first day the feed sent is one tap away);
+// a 401(k) shows contributions this year (the first day the feed sent is one tap away);
 // a CD shows interest this year, its rate, and how far through its term it is.
 function ivLine(id){
   const a=typeof acctByInv==='function'?acctByInv(id):null;if(!a) return '';
@@ -3594,9 +3594,9 @@ function ivLine(id){
     const s=cd.start?dayNum(cd.start):null,e=dayNum(cd.mat),n=dayNum(todayISO()),f=s!=null&&e>s?Math.max(0,Math.min(1,(n-s)/(e-s))):null,mo=Math.max(0,Math.round(cd.days/30.44));
     return '<div class="glr">'+(it>=1?'<span class="pos">+'+fmt0(it)+'</span> interest this year':'')+(it>=1&&cd.rate?' · ':'')+(cd.rate?'about '+(+cd.rate).toFixed(1)+'%':'')+'</div>'
       +'<div class="ivcd">'+(f!=null?'<div class="ivcdb"><i style="width:'+(f*100).toFixed(1)+'%"></i></div>':'')+'<div class="ivcdl"><span>Matures <b>'+dl(cd.mat)+'</b></span><span>'+(cd.days<=0?'Matured':mo<1?cd.days+' day'+(cd.days===1?'':'s')+' left':mo+' month'+(mo===1?'':'s')+' left')+'</span></div></div>';}
-  const c=sum(/contribution|deferral|employer match/i),d=sum(/dividend/i);if(!(c>=1||d>=1)) return '';
+  const c=sum(/contribution|deferral|employer match/i);if(!(c>=1)) return '';
   const first=T.map(t=>t.date).sort()[0];
-  return '<div class="glr ivsn" role="button" tabindex="0" data-act="ivsince" data-d="'+esc(first||'')+'">'+(c>=1?'<span class="ivcn">+'+fmt0(c)+'</span> contributed':'')+(c>=1&&d>=1?' · ':'')+(d>=1?'<span class="pos">+'+fmt0(d)+'</span> dividends':'')+'</div>';
+  return '<div class="glr ivsn" role="button" tabindex="0" data-act="ivsince" data-d="'+esc(first||'')+'">'+'<span class="ivcn">+'+fmt0(c)+'</span> contributed</div>';
 }
 // CD accounts at a bank (Marcus): balance, rate and maturity from the account and its statements; a changed maturity = renewed that day
 function bankCDs(){
@@ -4808,7 +4808,7 @@ function sfCardHTML(){
   return T+hmeta('<b class="okg">Connected</b>')+'</h2>'+itipH(tip)+'<p class="bkline">SimpleFIN</p><p class="sub stwhen">'+(SF.last?'Synced '+bkWhen(SF.last*1000):'Not synced yet')+'</p>'
    +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.97.0';
+const APP_VERSION='1.97.1';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}
