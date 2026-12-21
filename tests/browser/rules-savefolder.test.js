@@ -6,7 +6,7 @@ const { D, live, driveRoute, TOK } = require('./fake-drive.js');
 const R = {}, fail = []; const ok = (n, c, i) => { R[n] = c ? 'PASS' : 'FAIL ' + JSON.stringify(i === undefined ? '' : i); if (!c) fail.push(n); };
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const ctx = await b.newContext({ viewport: { width: 375, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await ctx.addInitScript(() => { window.GD_TEST = true; }); await driveRoute(ctx);
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(APP); await p.waitForTimeout(800);
@@ -16,13 +16,17 @@ const R = {}, fail = []; const ok = (n, c, i) => { R[n] = c ? 'PASS' : 'FAIL ' +
   D.files['MINE'] = { id: 'MINE', name: 'Backups', mimeType: 'application/vnd.google-apps.folder', parents: ['root'], trashed: false };
   await p.evaluate(t => { localStorage.setItem('hb-gd', JSON.stringify({ cid: 'x', folder: { id: 'stmt', name: 'Statements' }, logs: { id: 'LOGS', name: 'Budget logs', shared: ['h@x.com'] } })); localStorage.setItem('hb-gdtok', t); localStorage.setItem('hb-device', 'Carlos Pixel 10'); UI.tab = 'settings'; render(); }, TOK());
   await p.waitForTimeout(400);
-  R.labels = await p.$$eval('#s-rules .bgrid2 .btn, #s-profile .bgrid2 .btn', x => x.map(e => e.innerText.trim()));
-  ok('labels say what they act on', ['Apply rules', 'Export rules', 'Import rules', 'Export profile', 'Import profile', 'Export all data', 'Export for Claude'].every(l => R.labels.includes(l)), R.labels);
+  R.labels = await p.$$eval('#s-rules .brow3 .btn, #s-profile .bgrid2 .btn', x => x.map(e => e.innerText.trim()));
+  ok('labels say what they act on', ['Apply', 'Export', 'Import', 'Export profile', 'Import profile', 'Export all data', 'Export for Claude'].every(l => R.labels.includes(l)), R.labels);
   R.title = await p.$eval('#s-profile h2', e => e.innerText.trim());
   ok('card title', /^Export & import profile/.test(R.title), R.title);
   R.saveLines = await p.$$eval('.svl', x => x.map(e => e.innerText));
-  ok('save line on Rules card only', R.saveLines.length === 1 && R.saveLines.every(t => /Saves to Google Drive → Budget logs · Change/.test(t)), R.saveLines);
+  ok('no save line out in the open', R.saveLines.length === 0, R.saveLines);
+  R.r3 = await p.$eval('#s-rules .brow3', e => { const t = [...e.children].map(b => b.getBoundingClientRect().top); return new Set(t.map(Math.round)).size; });
+  ok('rules buttons on one row', R.r3 === 1, R.r3);
   R.drive = await p.$eval('#s-gdrive', e => e.innerText);
+  R.gdh = await p.$eval('#s-gdrive h2', e => ({ w: e.scrollWidth, cw: e.clientWidth, h: Math.round(e.getBoundingClientRect().height) }));
+  ok('import title fits on one line', R.gdh.w <= R.gdh.cw + 1 && R.gdh.h < 50, R.gdh);
   ok('Drive card shows Connected and the folder', /Connected/.test(R.drive) && /Google Drive → Statements · Change/.test(R.drive) && /[Cc]hecked/.test(R.drive), R.drive.slice(0, 200));
   // Export rules → Drive folder
   await p.click('[data-act=rulesexp]'); await p.waitForSelector('#dlgSel'); R.expOpts = await p.$$eval('#dlgSel option', o => o.map(x => x.textContent));
@@ -38,8 +42,8 @@ const R = {}, fail = []; const ok = (n, c, i) => { R[n] = c ? 'PASS' : 'FAIL ' +
   const n1 = await p.evaluate(() => S.rules.length);
   ok('Import rules from Drive brings them back', n1 === n0, { n0, n1, pick: R.pick, msg: R.impMsg });
   // Change folder from the save line
-  await p.click('#s-rules [data-act=savepick]'); await p.waitForSelector('.fpl button'); await p.click('.fpl button:has-text("Backups")'); await p.waitForTimeout(400); await p.click('#fpUse'); await p.waitForTimeout(400);
-  R.after = await p.$eval('#s-rules .svl', e => e.innerText);
+  p.evaluate(() => ACT.savepick()); await p.waitForSelector('.fpl button'); await p.click('.fpl button:has-text("Backups")'); await p.waitForTimeout(400); await p.click('#fpUse'); await p.waitForTimeout(400);
+  R.after = await p.evaluate(() => gdCfg().save && gdCfg().save.name);
   ok('Change folder right from the save line', /Backups/.test(R.after) && (await p.evaluate(() => gdCfg().save.own)), R.after);
   R.errs = errs;
   ok('no page errors', !errs.length, errs);

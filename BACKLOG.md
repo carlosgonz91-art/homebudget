@@ -36,6 +36,11 @@ Logged but too vague to act on yet.
 
 ## Done
 
+### v1.97.3
+- Rules card: Apply · Export · Import on one row; "Saves to Google Drive" line removed.
+- Statement import title on one line ("Statement import · Connected").
+- Invest: "Your accounts", Reorder and sort on one row.
+
 ### v1.97.2
 - Cut filler words ("about", "estimated", extra sentences) from app text, e.g. CD shows "+$1,400 interest this year · 3.9%".
 - Profile card: removed the "Saves to Google Drive" line (still on the Rules card).
