@@ -20,7 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-- Invest cards (mockup board 1): 401(k) shows "+$X you put in · +$Y dividends" (the feed start date goes in the ⓘ, not on the card); CD shows interest this year, rate, maturity date and a time-left bar. Label the 401(k)s as Fidelity Investments, never DTCC. No "New" badges, no subtitle under "Accounts".
+- Invest cards (mockup board 1): 401(k) shows "+$X contributed · +$Y dividends" (the feed start date goes in the ⓘ, not on the card); CD shows interest this year, rate, maturity date and a time-left bar. Label the 401(k)s as Fidelity Investments, never DTCC. No "New" badges, no subtitle under "Accounts".
 - Text sweep: remove open explainer text and move it into the card's ⓘ (or delete it). Found:
   - Settings: "Drag ⠿ to move an account…", "A free Finnhub key turns on…", "Google Drive keeps it off your phone…", "Copies a ready-made question for Claude…", "Deletes every account…" (move into the confirm dialog), "Your banks have not been checked…"
   - Import: "Pick as many files as you like…", "Money out should be red…", "If a statement from this bank keeps doing this…", "Only the principal part of each payment…", "Moves to and from vaults…"
