@@ -20,7 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-Nothing yet.
+1. Rename the buttons on the "Export & import profile" card so each says what it does: Export profile → "Save full copy"; Import profile → "Restore from file" (it replaces everything); Share profile → "Send full copy"; Export CSV → "Transactions spreadsheet"; Export for Claude → "Data for Claude". Update the ⓘ text to match.
 
 ## Later
 
