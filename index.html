@@ -55,20 +55,24 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:2px 0 12px}h2{fon
 .stats{display:block;margin-bottom:16px}
 .hx::before,.hx::after{display:none}
 .hx{padding:22px 22px 16px}
-.hxh{display:flex;gap:18px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.hxh{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.hxio{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto}
+.hxr{display:flex;align-items:baseline;gap:6px;padding:4px 6px;margin:-2px -6px;border-radius:10px;cursor:pointer;font-variant-numeric:tabular-nums}
+.hxr:hover{background:rgba(255,255,255,.12)}.hxr:focus-visible,.hxb:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hxr span{font-size:13px;font-weight:600;opacity:.85}.hxr b{font-size:15px;font-weight:750}
+.hxr em{font-style:normal;font-size:12.5px;font-weight:700;min-width:38px;text-align:right}
+.hxr em.ok,.hxbh em.ok{color:#a7f3d0}.hxr em.bad{color:#ffe4e6}
+.hxb{display:block;margin:12px 0 2px;padding:6px 8px;margin-left:-8px;margin-right:-8px;border-radius:12px;cursor:pointer}
+.hxb:hover{background:rgba(255,255,255,.1)}
+.hxbh{display:flex;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums}
+.hxbh b{font-size:15px;font-weight:750}.hxbh span{font-size:13px;font-weight:600;opacity:.9}.hxbh em{margin-left:auto;font-style:normal;font-size:12.5px;font-weight:600;opacity:.85}
+.hxbar{height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:6px}
+.hxbar i{display:block;height:100%;border-radius:99px;background:#2dd4bf}.hxbar i.warn{background:#fbbf24}.hxbar i.bad{background:#fb7185}
 .hxm{min-width:0}
 .hxl{font-size:12.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
 .hxn{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:4px 0 8px;font-variant-numeric:tabular-nums}
 .hxp{display:inline-block;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.18);font-size:12px;font-weight:700}
 .hxp.warn{background:rgba(255,209,102,.3)}
-.hxg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1 1 420px;max-width:560px}
-.hxg:has(>.hxt:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
-.hxt{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;cursor:pointer;min-width:0;transition:background .15s}
-.hxt:hover{background:rgba(255,255,255,.2)}.hxt:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.hxt span{display:block;font-size:12px;font-weight:600;opacity:.85}
-.hxt b{display:block;font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;margin:1px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hxt em{display:block;font-style:normal;font-size:11.5px;font-weight:650;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hxt em.ok{color:#5dffb4}.hxt em.bad{color:#ff8fab}
 .hxc{margin-top:16px;outline:none}.hxc:focus-visible{box-shadow:0 0 0 2px #fff;border-radius:10px}
 .hxcl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;font-weight:600;opacity:.9;margin-bottom:6px}
 .hxcl i{display:inline-block;width:16px;margin-right:6px;vertical-align:middle;border-top:3px solid #2ff5c8}
@@ -82,7 +86,8 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:2px 0 12px}h2{fon
 .hxtt{position:absolute;top:4px;background:#fff;color:#1e1b4b;border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.35;box-shadow:0 10px 26px rgba(0,0,0,.25);pointer-events:none;z-index:3;display:flex;flex-direction:column;white-space:nowrap}
 .hxtt span{color:#6b7280;font-weight:600}.hxtt b{font-size:14px}.hxtt em{font-style:normal;color:#4b5563}.hxtt i{font-style:normal;font-weight:700}.hxtt i.bad{color:#dc2626}.hxtt i.ok{color:#059669}
 .hxx{display:flex;justify-content:space-between;font-size:11px;font-weight:600;opacity:.7;margin-top:6px}
-@media (max-width:640px){.hxn{font-size:42px}.hxg{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%;max-width:none}.hxt{padding:8px 9px}.hxt b{font-size:16px}.hxt em{font-size:10.5px}.hxcw{height:120px}}
+@media (max-width:640px){.hxn{font-size:40px}.hxcw{height:120px}}
+@media (max-width:380px){.hxn{font-size:36px}.hxr{gap:4px}.hxr b{font-size:14px}.hxr em{min-width:34px;font-size:12px}}
 .hero{position:relative;overflow:hidden;border-radius:26px;padding:22px 22px 18px;color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 18px 40px -18px color-mix(in srgb,var(--g1) 70%,transparent)}
 .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.1);pointer-events:none}
 .hero::before{width:240px;height:240px;right:-70px;top:-110px}
@@ -493,7 +498,7 @@ td.ds{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pt .fi2{display:block;font-size:12.5px;margin-top:1px}.fiw{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin-top:1px}.fiw .atags{flex:none}.fiw .fi2{white-space:nowrap}.fiw .fi2{margin-top:0}.fiw .atags{margin-top:0}.ip .l span.fi{white-space:normal}.ip .l span.fi b{display:inline;color:var(--ink);font-weight:650}
 .rf{animation:posin .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}@media (prefers-reduced-motion:reduce){.rf{animation:none}}
 .bk{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.bk:first-of-type{border-top:0}.bkd{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--cin);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 20%,transparent)}.bkd.warn{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)}.bkt{flex:1;min-width:0}.bkt>b{display:block}.bkt>span{display:block;font-size:12.5px;color:var(--mute)}.bkt>.bkm{margin-top:4px;color:var(--ink);opacity:.8}.bk .hchipx{flex:none;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.glr{margin:0 0 6px 24px;font-size:12.5px;color:var(--mute)}.glr>span:first-child{font-weight:650}.gln{display:block;font-size:11.5px;opacity:.85}
+.glr{margin:0 0 6px 24px;font-size:12.5px;color:var(--mute)}.ivsn{cursor:pointer;width:fit-content}.ivcn{font-weight:650;color:var(--fill)}.ivcd{margin:2px 0 8px 24px}.ivcdb{height:6px;border-radius:99px;background:var(--track);overflow:hidden;margin-bottom:5px}.ivcdb i{display:block;height:100%;border-radius:99px;background:#38bdf8}.ivcdl{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute)}.ivcdl b{color:var(--ink);font-weight:600}.glr>span:first-child{font-weight:650}.gln{display:block;font-size:11.5px;opacity:.85}
 @keyframes posin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes barin{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .cr.pa{animation:posin .34s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*30ms)}.cr.pa .fill{transform-origin:left center;animation:barin .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*30ms + 90ms)}
 @media (prefers-reduced-motion:reduce){.cr.pa,.cr.pa .fill{animation:none}}
@@ -799,7 +804,6 @@ html,body{touch-action:pan-x pan-y}
 .mkcmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mkcmp>div{background:var(--soft);border-radius:12px;padding:8px 10px;min-width:0}.mkcmp span{display:block;font-size:11.5px}.mkcmp b{font-size:16px}.mkcmp b.good{color:var(--cin);font-size:13px}.mkcmp b.bad{color:var(--cout);font-size:13px}.mksp{width:100%;height:auto;margin-top:10px;display:block;overflow:visible}.mksp text{fill:var(--mute);font-size:10px;font-family:inherit}.mklg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:4px}.mklg span{display:inline-flex;align-items:center;gap:6px}.mklg i{width:14px;height:3px;border-radius:2px;display:inline-block}.mklg i.d{background:repeating-linear-gradient(90deg,var(--cin) 0 5px,transparent 5px 8px)}.mksl{display:flex;justify-content:space-between;font-size:11px;margin-top:2px}
 .dvp{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;line-height:1;padding:3px 6px;margin-left:6px;border-radius:99px;vertical-align:1px;color:var(--cin);background:color-mix(in srgb,var(--cin) 14%,transparent);white-space:nowrap}.dvp.soon{color:#fff;background:var(--cin)}
 .dvup{background:var(--soft);border-radius:14px;padding:10px 12px;margin:10px 0}.dvr{display:flex;align-items:baseline;gap:8px;padding:3px 0}.dvr .sub{flex:1;min-width:0}.dva{color:var(--cin)}
-.hxt>span{white-space:nowrap}
 .itip{margin:2px 0 8px}.itip>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;width:fit-content;font-size:12px;color:var(--mute);padding:2px 0}.itip>summary span{font-weight:600}.itip[open]>summary{color:var(--brand)}.itip>p,.itip>div{margin-top:4px!important}.itip>summary::-webkit-details-marker{display:none}.itip>summary i{display:inline-grid;place-items:center;width:15px;height:15px;font-size:10px!important;border-radius:50%;border:1.5px solid var(--mute);color:var(--mute);font:italic 700 11px/1 Georgia,serif}.itip[open]>summary i{border-color:var(--brand);color:var(--brand)}.itip>p{margin:6px 0 0;font-size:12.5px}
 .bcal{margin:0 auto}.bcal .cc{position:relative}.bcal .bdots{position:absolute;top:5px;right:5px;display:flex;justify-content:flex-end;gap:2px;height:5px}.bcal .bdots b{width:5px;height:5px;border-radius:50%}.bcal .bdots .bpd{box-shadow:0 0 0 1.5px #0a9c6c}.bcal .bdots .bsn{box-shadow:0 0 0 1.5px #d5790a}.bcal .bdots .bdu{box-shadow:0 0 0 1.5px #4c5870}.bcal .bdots .bpd{background:var(--cin)}.bcal .bdots .bsn{background:#f59e0b}.bcal .bdots .bdu{background:#64748b}
 /* horizontal pill rows only scroll sideways (no small vertical wiggle) */
@@ -848,7 +852,6 @@ html,body{touch-action:pan-x pan-y}
 .ag.agc{display:flex;align-items:center;gap:10px;padding:12px 2px;border-top:1px solid var(--line);font-weight:650}.ag.agc .agd{width:10px;height:10px;border-radius:50%;display:inline-block}.ag.agc .agv{color:var(--good)}
 .hxm{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.hxm .hxp+.hxp{margin-top:0}
 /* hero tiles: the comparison line wraps instead of being cut off on a 375 px phone */
-.hxt em{white-space:normal;overflow:visible;line-height:1.25}
 .cr.nob .crh{opacity:.85}
 /* transaction rows: shorter, whole row is the tap target, date headers between days */
 .tx.ta{padding:9px 6px;cursor:pointer;border-radius:12px}.tx.ta:hover{background:var(--soft)}
@@ -2437,7 +2440,7 @@ function loansWithChart(ym){
 function loanHistCard(a){
   const L=loanInfo(a);if(!L) return '';
   // real history from imported statements wins over the estimate once it covers at least two months
-  const real=L.hist.length>2&&dayNum(L.hist[L.hist.length-1][0])-dayNum(L.hist[0][0])>=60,est=real?null:loanPast(L),P=est||(L.hist.length>1?L.hist:null);if(!P) return L.orig?'':'<section class="card"><h2>Balance over time</h2><p class="sub" style="margin:0">Add the rate and payment to see the balance since the loan started.</p></section>';
+  const real=L.hist.length>2&&dayNum(L.hist[L.hist.length-1][0])-dayNum(L.hist[0][0])>=60,est=real?null:loanPast(L),P=est||(L.hist.length>1?L.hist:null);if(!P) return L.orig?'':'<section class="card"><h2>Balance over time</h2><p class="sub" style="margin:0">Needs the rate and payment.</p></section>';
   return '<section class="card"><h2>Balance over time</h2><details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:-4px 0 4px">'+(est?'Remaining balance since the loan started, about '+new Date(P[0][0]+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})+'.':'Remaining balance from your statements and syncs, since '+new Date(P[0][0]+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})+'.')+'</p></details>'+chp('',histChart(P,{id:'ln'+String(a.id).replace(/\W/g,''),label:'Loan balance',inv:true}))+(est?'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:6px 0 0">The past is estimated from the original amount, your rate and your payment, because the bank only sends today\'s balance. Earlier extra payments are not shown.</p></details>':'')+'</section>';
 }
 // statement-only accounts (no bank link) that are not just the statements of a linked account
@@ -2517,15 +2520,17 @@ const smoothPath=pts=>{ // gentle curve through the points that never overshoots
 function heroCardHTML(ym,d){
   const pym=addMonths(ym,-1),isNow=ym===todayISO().slice(0,7),pd=isNow?monthData(pym,todayISO().slice(8,10)):md(pym),net=d.income-d.spend,mon=new Date(ym+'-15T12:00:00').toLocaleDateString('en-US',{month:'long'}),pmon=new Date(pym+'-15T12:00:00').toLocaleDateString('en-US',{month:'short'});
   const tb=plannedExpenses(ym)||0,bs=tb?budgetedSpend(ym,d):0,left=tb-bs;
-  // short enough for a 375 px phone; a jump past 3× shows as "3× Nov" instead of a huge percentage
-  const dl=(a,b,good)=>{if(!(b>0.5)) return '';const ch=(a-b)/b*100;if(Math.abs(ch)<0.5) return '<em>same as '+pmon+'</em>';const up=ch>0,ok=good==='up'?up:!up,r=a/b;return '<em class="'+(ok?'ok':'bad')+'" title="'+(isNow?'Compared with the same days of '+pmon:'Compared with '+pmon)+'">'+(up?'▲ ':'▼ ')+(r>=3?(r>=100?'99×+':r.toFixed(r>=10?0:1)+'×')+' '+pmon:Math.abs(ch).toFixed(0)+'% vs '+pmon)+'</em>';};
   const pace=tb?paceOf(ym):null,paceOver=pace&&tb?Math.round(pace-tb-budSum(ym).spendU):0;
   const pill=(d.income>0?'<span class="hxp'+(net<0?' warn':'')+'">'+(net<0?'Spent '+Math.round((d.spend/d.income-1)*100)+'% more than earned':'Kept '+Math.round(net/d.income*100)+'% of income')+'</span>':'')
     +(paceOver>=1&&left>=0?'<span class="hxp warn">On pace to go '+fmt0(paceOver)+' over budget</span>':'');
-  const tile=(k,lab,val,sub)=>'<div class="hxt" role="button" tabindex="0" data-act="herogo" data-k="'+k+'"><span>'+lab+'</span><b>'+val+'</b>'+(sub||'')+'</div>';
+  // In / Out sit beside the net as two short lines; budget left is one line with a bar under it (saves the old row of tiles).
+  const ds=(a,b,good)=>{if(!(b>0.5)) return '';const ch=(a-b)/b*100,tt=(isNow?'Compared with the same days of ':'Compared with ')+pmon;if(Math.abs(ch)<0.5) return '<em title="'+tt+'">=</em>';const up=ch>0,ok=good==='up'?up:!up,r=a/b;return '<em class="'+(ok?'ok':'bad')+'" title="'+tt+'">'+(up?'▲':'▼')+(r>=3?(r>=100?'99×+':r.toFixed(r>=10?0:1)+'×'):Math.abs(ch).toFixed(0)+'%')+'</em>';};
+  const row=(k,lab,val,sub)=>'<div class="hxt hxr" role="button" tabindex="0" data-act="herogo" data-k="'+k+'"><span>'+lab+'</span><b>'+val+'</b>'+(sub||'')+'</div>';
+  const f=tb?Math.max(0,Math.min(1,bs/tb)):0,bc=left<0?'bad':paceOver>=1?'warn':'ok';
+  const bud=tb?'<div class="hxt hxb" role="button" tabindex="0" data-act="herogo" data-k="left"><div class="hxbh"><b>'+fmt0(Math.abs(left))+'</b><span>'+(left<0?'Over budget':'Budget left')+'</span><em>of '+fmt0(tb)+'</em></div><div class="hxbar"><i class="'+bc+'" style="width:'+(left<0?100:(f*100).toFixed(1))+'%"></i></div></div>':'';
   return '<div class="hero hx"><div class="hxh"><div class="hxm"><div class="hxl">'+esc(mon)+' · net</div><div class="hxn'+(net<0?' neg':'')+'">'+(net<0?'−':'')+fmt0(Math.abs(net)).replace('-','')+'</div>'+pill+'</div>'
-   +'<div class="hxg">'+tile('in','Income',fmt0(d.income),dl(d.income,pd.income,'up'))+tile('out','Spending',fmt0(d.spend),dl(d.spend,pd.spend,'down'))+(tb?tile('left',left<0?'Over budget':'Budget left',fmt0(Math.abs(left)),'<em class="'+(left<0?'bad':'ok')+'">/ '+fmt0(tb)+'</em>'):'')+'</div></div>'
-   +heroChart(ym,tb)+'</div>';
+   +'<div class="hxio">'+row('in','In',fmt0(d.income),ds(d.income,pd.income,'up'))+row('out','Out',fmt0(d.spend),ds(d.spend,pd.spend,'down'))+'</div></div>'
+   +bud+heroChart(ym,tb)+'</div>';
 }
 // Where this month's spending is heading: what's spent so far, plus the bills still due this month, plus everyday spending
 // (everything that isn't a bill) at its daily rate so far for the days left. A mortgage paid on the 3rd is not counted again.
@@ -3417,7 +3422,7 @@ function bubbleHTML(){
    +risk
    +'<div class="bbcats">'+cats+'</div>'
    +since
-   +'<div class="bbft"><button type="button" class="btn small" data-act="bbprompt">Full report</button><span class="sub">Copies a ready-made question for Claude that checks everything the app can\'t.</span></div>'
+   +'<div class="bbft"><button type="button" class="btn small" data-act="bbprompt" title="Copies a question for Claude that checks everything the app can\'t">Full report</button></div>'
    +'<details class="itip"><summary><i>i</i><span>About</span></summary><p class="sub" style="margin:10px 0 0;font-size:11.5px">0 = calm, 100 = crashing. Based on '+c.nOk+' live prices. A rough guide for fun, not advice.</p></details></section>';
 }
 // ---- loans: owed, payment, payoff, graph ----
@@ -3514,7 +3519,7 @@ function loanBlock(a,split){
     const pct=L.orig?Math.max(0,Math.min(100,(L.orig-L.owed)/L.orig*100)):null;
     const left=L.months!=null?L.months:null;
     const ex=(UI.lnX||{})[a.id]||0,XA=ex&&L.A?amort(L.owed,L.rate,L.pay+ex):null;
-    const eta=(left!=null?'<div class="lneta"><div><small>Debt-free</small><b>'+inMonths(left)+'</b></div><div><small>Time left</small><b>'+monthsTxt(left)+'</b></div><div><small>Payments</small><b>'+left+'</b></div></div>':'<div class="lneta mute"><span>'+(L.owed<0.5?'This loan is <b>paid off</b>.':L.pay&&L.hr?'<b>Not paid off</b> at this payment'+(L.rate&&L.pay<=L.mInt+0.01?' (under the '+fmt0(L.mInt)+' monthly interest)':'')+'. Check the rate and payment.':L.pay?'Add your <b>rate</b> to see the payoff date.':'Add your <b>rate</b> and <b>payment</b> to see the payoff date.')+'</span></div>')+(L.pay&&L.hr&&!L.a.pay&&left!=null?'<div class="sub lnx" style="margin:-4px 0 10px">Payment found in your account; it may include escrow. Tap <b>Payment</b> to fix.</div>':'');
+    const eta=(left!=null?'<div class="lneta"><div><small>Debt-free</small><b>'+inMonths(left)+'</b></div><div><small>Time left</small><b>'+monthsTxt(left)+'</b></div><div><small>Payments</small><b>'+left+'</b></div></div>':'<div class="lneta mute"><span>'+(L.owed<0.5?'This loan is <b>paid off</b>.':L.pay&&L.hr?'<b>Not paid off</b> at this payment'+(L.rate&&L.pay<=L.mInt+0.01?' (under the '+fmt0(L.mInt)+' monthly interest)':'')+'. Check the rate and payment.':L.pay?'Add your <b>rate</b> to see the payoff date.':'Add your <b>rate</b> and <b>payment</b> to see the payoff date.')+'</span></div>');
     const hero='<div class="lnhero">'+(pct!=null?loanRing(pct):'')+'<div class="lnk"><div class="sub">Still owed</div><div class="lnbig">'+fmt0(L.owed)+'</div>'+(L.orig?'<div class="sub">of '+fmt0(L.orig)+'</div>'+(L.orig>L.owed?'<div class="lnpd">'+fmt0(L.orig-L.owed)+' paid</div>':''):'')+'</div></div>'+eta;
     const isM=/mortg|home|house|escrow/i.test(a.name+' '+(a.sub||''))||L.escrow>0,payLbl='Payment';
     const tiles=stiles([{k:payLbl,v:L.pay?fmtT(L.pay+(L.escrow||0)):'–',s:L.pay?(L.escrow?(L.extra?'escrow + extra':'incl. escrow'):L.extra?'incl. '+fmtT(L.extra)+' extra':'per month'):'not found',c:'#6366f1'},{k:'This month',v:L.hr&&L.owed?fmtT(L.mInt):'–',s:L.hr?'in interest':'add rate',c:'#f97316'},{k:'Interest',v:(()=>{const r=ytdInt(L);return r?fmtT(r.sum):'–';})(),s:L.hr?'paid in '+todayISO().slice(0,4):'add rate',c:'#eab308'}]);
@@ -3526,7 +3531,7 @@ function loanBlock(a,split){
       brk='<div class="lnbk"><div class="lnbkh"><span>'+payLbl+'</span><b>'+fmt0(tot)+'</b></div><div class="lnbar" role="img" aria-label="Payment split">'+R.map(r=>'<i style="flex:'+Math.max(r[1],0.0001)+';background:'+r[2]+'"></i>').join('')+'</div>'+R.map(r=>'<div class="lnbkr"><span><i class="cdot" style="background:'+r[2]+'"></i>'+r[0]+'</span><b>'+fmt0(r[1])+'</b><em>'+Math.round(r[1]/tot*100)+'%</em></div>').join('')+'<div class="lnbkr lnbkt"><span>Total</span><b>'+fmt0(tot)+'</b><em></em></div>'+(L.hr&&(es||a.escrow!=null||a.pay>0)?'':'<div class="sub" style="margin-top:6px">'+(mix?'This payment includes escrow, so the principal shown is inflated. Tap <b>Payment</b> to add your principal &amp; interest, escrow, and any extra principal you pay.':'Add your <b>rate</b>'+(es?'':' and <b>payment</b> (with escrow)')+' to split it into principal, interest and escrow.')+'</div>')+'</div>';
     }
     let wi='';
-    if(L.A&&L.owed>=0.5){wi='<div class="lnwi"><div class="lnwh">What if you paid extra each month?</div><div class="lnch">'+LNX.map(v=>'<button type="button" data-act="lnextra" data-id="'+esc(a.id)+'" data-v="'+v+'" class="'+(v===ex?'on':'')+'" aria-pressed="'+(v===ex)+'">'+(v?'+$'+v:'None')+'</button>').join('')+'</div>'+(XA?'<div class="lnres">Debt-free <b>'+monthsTxt(L.months-XA.months)+' sooner</b> ('+inMonths(XA.months)+') · saves <b>'+fmt0(L.interest-XA.interest)+'</b> in interest</div>':'<div class="sub" style="margin-top:6px">Pick an amount to see how much sooner you would finish.</div>')+'</div>';}
+    if(L.A&&L.owed>=0.5){wi='<div class="lnwi"><div class="lnwh">What if you paid extra each month?</div><div class="lnch">'+LNX.map(v=>'<button type="button" data-act="lnextra" data-id="'+esc(a.id)+'" data-v="'+v+'" class="'+(v===ex?'on':'')+'" aria-pressed="'+(v===ex)+'">'+(v?'+$'+v:'None')+'</button>').join('')+'</div>'+(XA?'<div class="lnres">Debt-free <b>'+monthsTxt(L.months-XA.months)+' sooner</b> ('+inMonths(XA.months)+') · saves <b>'+fmt0(L.interest-XA.interest)+'</b> in interest</div>':'')+'</div>';}
     const facts=[];if(L.escrow) facts.push('Escrow '+fmt0(L.escrow)+'/mo not counted');if(L.last) facts.push('Last payment '+niceDay(L.last)+(L.lastAmt?' · '+fmt0(L.lastAmt):''));if(L.at) facts.push('Balance as of '+new Date(L.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}));
     const lt=(k,v,at,hot)=>'<'+(at.startsWith('href')?'a':'button type="button"')+' class="lnt'+(hot?' hot':'')+(at.startsWith('href')?' lnl':'')+'" '+at+'><span>'+k+'</span><b>'+v+'</b></'+(at.startsWith('href')?'a':'button')+'>';
     const links='<div class="lnts" style="--n:'+(L.url?4:3)+'">'+lt('Rate',a.rate!=null?esc(+a.rate)+'%':'Set','data-act="rateacct" data-id="'+esc(a.id)+'"',a.rate==null)+lt('Payment',L.pay>0?fmt0(L.pay):'Set','data-act="loanpay" data-id="'+esc(a.id)+'"',!(L.pay>0))+lt('Original',L.orig?(L.orig>=1e5?'$'+Math.round(L.orig/1000)+'K':fmt0(L.orig)):'Set','data-act="loanorig" data-id="'+esc(a.id)+'"',!L.orig)+(L.url?lt('Servicer',EXTI,'href="'+esc(L.url)+'" target="_blank" rel="noopener"'):'')+'</div>';
@@ -3602,6 +3607,21 @@ function cdBuyDate(issuer,mat){
 }
 // a CD's length in the words banks use: 12 weeks, 6 months, 1 year, 18 months, 2 years
 function cdTerm(days){if(days<84) return Math.round(days/7)+' weeks';const m=Math.round(days/30.44);return m%12===0?(m/12)+' year'+(m===12?'':'s'):m+' months';}
+// The line under an investment account that has no cost basis from the bank:
+// a 401(k) shows contributions and dividends this year (the first day the feed sent is one tap away);
+// a CD shows interest this year, its rate, and how far through its term it is.
+function ivLine(id){
+  const a=typeof acctByInv==='function'?acctByInv(id):null;if(!a) return '';
+  const y=todayISO().slice(0,4),T=(S.txns||[]).filter(t=>t.acct===a.id&&String(t.date).slice(0,4)===y&&t.amount>0),sum=re=>T.filter(t=>re.test(String(t.desc||''))).reduce((s,t)=>s+t.amount,0);
+  let cd=null;try{cd=bankCDs().find(c=>c.acct===a.id)||null;}catch(e){}
+  if(cd){const it=sum(/interest/i),dl=x=>new Date(x+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    const s=cd.start?dayNum(cd.start):null,e=dayNum(cd.mat),n=dayNum(todayISO()),f=s!=null&&e>s?Math.max(0,Math.min(1,(n-s)/(e-s))):null,mo=Math.max(0,Math.round(cd.days/30.44));
+    return '<div class="glr">'+(it>=1?'<span class="pos">+'+fmt0(it)+'</span> interest this year':'')+(it>=1&&cd.rate?' · ':'')+(cd.rate?'about '+(+cd.rate).toFixed(1)+'%':'')+'</div>'
+      +'<div class="ivcd">'+(f!=null?'<div class="ivcdb"><i style="width:'+(f*100).toFixed(1)+'%"></i></div>':'')+'<div class="ivcdl"><span>Matures <b>'+dl(cd.mat)+'</b></span><span>'+(cd.days<=0?'Matured':mo<1?cd.days+' day'+(cd.days===1?'':'s')+' left':mo+' month'+(mo===1?'':'s')+' left')+'</span></div></div>';}
+  const c=sum(/contribution|deferral|employer match/i),d=sum(/dividend/i);if(!(c>=1||d>=1)) return '';
+  const first=T.map(t=>t.date).sort()[0];
+  return '<div class="glr ivsn" role="button" tabindex="0" data-act="ivsince" data-d="'+esc(first||'')+'">'+(c>=1?'<span class="ivcn">+'+fmt0(c)+'</span> contributed':'')+(c>=1&&d>=1?' · ':'')+(d>=1?'<span class="pos">+'+fmt0(d)+'</span> dividends':'')+'</div>';
+}
 // CD accounts at a bank (Marcus): balance, rate and maturity from the account and its statements; a changed maturity = renewed that day
 function bankCDs(){
   const out=[],M=S.cdMat||{};
@@ -3610,7 +3630,7 @@ function bankCDs(){
     const ends=Object.keys(E).sort(),mat=E[ends[ends.length-1]];let start=null;for(let i=ends.length-1;i>=0;i--){if(E[ends[i]]!==mat){start=E[ends[i]];break;}}
     const v=typeof acctBalAt==='function'?acctBalAt(a,todayISO()):null;if(!(v>0)) continue;
     const bank=(BANKN[String(a.ref||'').split(':')[0].replace(/bygoldmansachs$/,'')]||String(a.ref||'').split(':')[0]||'Bank');
-    out.push({issuer:bank+' CD ••'+l4,rate:+a.rate||0,mat,kind:'CD',value:v,start:start&&start<mat?start:null,bank:true,days:daysTo(mat)});}
+    out.push({issuer:bank+' CD ••'+l4,rate:+a.rate||0,mat,kind:'CD',value:v,start:start&&start<mat?start:null,bank:true,days:daysTo(mat),acct:a.id});}
   return out;
 }
 function cdList(){
@@ -4406,8 +4426,8 @@ function pdfPreviewHTML(){
      +'<div class="pvn">'+(r.holdings&&!it.fresh.length?'<span><b>'+r.holdings.length+'</b> funds</span>'+(r.valEnd!=null?'<span class="pvb">Value <b>'+fmt(r.valEnd)+'</b></span>':''):'<span><b>'+it.fresh.length+'</b> new</span>')+(it.dup?'<span><b>'+it.dup+'</b> already in</span>':'')+(bal(it)!==''?'<span class="pvb">Balance <b class="'+(bal(it)<0?'neg':'')+'">'+fmt(bal(it))+'</b></span>':'')+(r.start?'<span class="pvd">'+r.start+' → '+r.end+'</span>':'')+(it.kind&&it.kind!=='pdf'&&it.kind!=='sync'?'<span class="pill">'+it.kind.toUpperCase()+'</span>':'')+'</div>';
     if(r.reconcile) h+=r.reconcile.ok?'<div class="pos pvm">✓ Matches the totals printed on the statement</div>':pdfCheckHTML(r,it,i);
     r.warnings.slice(0,3).forEach(w=>{h+='<div class="neg pvm"><i class="wi"></i>'+esc(w)+'</div>';});
-    if(r.loanNote&&r.txns.length) h+='<div class="sub pvm">Only the principal part of each payment is added to the loan. Interest and escrow are already counted when the payment leaves your bank account.</div>';
-    if(r.vaultNote&&r.txns.length) h+='<div class="sub pvm">Moves to and from vaults are filed as Transfers; vault interest is counted as income.</div>';
+    if(r.loanNote&&r.txns.length) h+=itipH('Only the principal part of each payment is added to the loan. Interest and escrow are already counted when the payment leaves your bank account.');
+    if(r.vaultNote&&r.txns.length) h+=itipH('Moves to and from vaults are filed as Transfers; vault interest is counted as income.');
     h+='<div class="row" style="margin-top:10px"><select data-chg="pdfacct" data-i="'+i+'" aria-label="Account for this file"><option value="">— Skip this one —</option>'
       +(r.generic?'':'<option value="new" '+(it.choice==='new'?'selected':'')+'>＋ New account: '+esc(r.name+(r.last4?' ••'+r.last4:''))+'</option>')
       +sortedAccts().map(a=>'<option value="'+esc(a.id)+'" '+(it.choice===a.id?'selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select>'
@@ -4434,7 +4454,7 @@ function previewHTML(){
   if(I.err) h+='<p class="neg">'+esc(I.err)+'</p>';
   else{
     h+='<p>'+I.txns.length+' rows read · <b>'+I.fresh.length+' new</b> · '+I.dup+' already imported'+(I.skipped?' · '+I.skipped+' non-transaction rows skipped':'')+'</p>';
-    if(I.fresh.length) h+='<div class="tw"><table><tbody>'+I.fresh.slice(0,6).map(t=>'<tr><td class="d">'+t.date+'</td><td class="ds">'+esc(t.desc)+'</td><td class="amt '+(t.amount<0?'neg':'pos')+'">'+fmt(t.amount)+'</td></tr>').join('')+'</tbody></table></div><p class="sub">Money out should be red. If not, toggle “Flip signs”.</p>';
+    if(I.fresh.length) h+='<div class="tw"><table><tbody>'+I.fresh.slice(0,6).map(t=>'<tr><td class="d">'+t.date+'</td><td class="ds">'+esc(t.desc)+'</td><td class="amt '+(t.amount<0?'neg':'pos')+'">'+fmt(t.amount)+'</td></tr>').join('')+'</tbody></table></div>'+itipH('Money out should be red. If not, toggle “Flip signs”.');
   }
   const keepF=!I.err&&I.txns.length&&!S.files.some(f=>f.hash===I.hash);
   h+='<div class="row"><button class="btn" data-act="importgo" '+(I.fresh.length||keepF?'':'disabled style="opacity:.5"')+'>'+(I.fresh.length?'Import '+I.fresh.length:'Save original')+'</button><button class="btn ghost" data-act="importcancel">Cancel</button></div></div>';
@@ -4574,7 +4594,7 @@ function splitHTML(t){
   if(Math.abs(t.amount)<0.02) return '';
   return '<details class="txsplit"><summary>Split this transaction</summary><label>Amount to split off<input id="txSplitAmt" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="e.g. 400" autocomplete="off"></label>'
     +'<label>Category for that part<select id="txSplitCat">'+catOpts(t.amount>0?'Work reimbursement':t.cat)+'</select></label>'
-    +'<p class="sub" style="margin:0 0 8px">The rest stays as '+esc(t.cat)+'. Up to '+fmt(Math.abs(t.amount)-0.01).replace('-','')+'.</p><button class="btn small" data-act="txsplit" data-id="'+esc(t.id)+'">Split</button></details>';
+    +'<button class="btn small" data-act="txsplit" data-id="'+esc(t.id)+'">Split</button></details>';
 }
 function openTx(id){
   const t=S.txns.find(x=>x.id===id);if(!t) return;
@@ -4812,7 +4832,7 @@ function sfCardHTML(){
   return T+hmeta('<b class="okg">Connected</b>')+'</h2>'+itipH(tip)+'<p class="bkline">SimpleFIN</p><p class="sub stwhen">'+(SF.last?'Synced '+bkWhen(SF.last*1000):'Not synced yet')+'</p>'
    +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.96.1';
+const APP_VERSION='1.97.0';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}
@@ -4906,13 +4926,13 @@ function viewInvest0(){
   const PS=FOLD.get('hb-possort')||'value',gOf=x=>(x.value!=null&&x.cost>0&&!fixedInc(x))?x.value-x.cost:null,pOf=x=>{const g=gOf(x);return g==null?null:g/x.cost;};
   const cmp={value:(a,b)=>(b.value||0)-(a.value||0),gain:(a,b)=>(gOf(b)??-Infinity)-(gOf(a)??-Infinity),pct:(a,b)=>(pOf(b)??-Infinity)-(pOf(a)??-Infinity),loss:(a,b)=>(gOf(a)??Infinity)-(gOf(b)??Infinity),name:(a,b)=>String(a.sym||a.desc||'').localeCompare(String(b.sym||b.desc||''))}[PS]||null;
   const PSL={value:['Value','largest first'],gain:['$ gained','biggest gain first'],pct:['% gained','best return first'],loss:['Biggest losers','biggest loss first'],name:['Name','A to Z']};
-  h+='<div class="sech"><div class="secht"><h2>Your accounts</h2></div>'+(rows.length>1?'<button type="button" class="btn small'+(UI.ivEdit?'':' ghost')+' ivedb" data-act="ivedit" aria-pressed="'+!!UI.ivEdit+'">'+(UI.ivEdit?'Done':'Reorder')+'</button>':'')+(UI.ivEdit?'</div><div class="ivedh"><span class="sub">Drag ⠿ to move an account. The Overview card uses the same order.</span>'+(Array.isArray(S.invOrder)&&S.invOrder.length?'<button type="button" class="btn small ghost" data-act="ivreset">Reset order</button>':'')+'</div>':'<label class="sechc"><span>Sort by</span><select id="posSort" data-chg="possort">'+Object.keys(PSL).map(v=>'<option value="'+v+'"'+(PS===v?' selected':'')+'>'+PSL[v][0]+'</option>').join('')+'</select></label></div>')+'<div class="ivlist'+(UI.ivEdit?' ived':'')+'">';
+  h+='<div class="sech"><div class="secht"><h2>Your accounts</h2></div>'+(rows.length>1?'<button type="button" class="btn small'+(UI.ivEdit?'':' ghost')+' ivedb" data-act="ivedit" aria-pressed="'+!!UI.ivEdit+'">'+(UI.ivEdit?'Done':'Reorder')+'</button>':'')+(UI.ivEdit?'</div><div class="ivedh">'+(Array.isArray(S.invOrder)&&S.invOrder.length?'<button type="button" class="btn small ghost" data-act="ivreset">Reset order</button>':'')+'</div>':'<label class="sechc"><span>Sort by</span><select id="posSort" data-chg="possort">'+Object.keys(PSL).map(v=>'<option value="'+v+'"'+(PS===v?' selected':'')+'>'+PSL[v][0]+'</option>').join('')+'</select></label></div>')+'<div class="ivlist'+(UI.ivEdit?' ived':'')+'">';
   rows.forEach(r=>{
     if(cmp) r.L=r.L.slice().sort(cmp);
     const cash=(r.inf.bal!=null?r.inf.bal:r.pos)-r.pos;
     const open=!UI.ivEdit&&OPEN.includes(r.id);
     const SDo=(()=>{try{return secData(insLoad(),r.id);}catch(e){return {L:[]};}})();
-    h+='<section class="card" id="iv-'+esc(r.id)+'" data-iv="'+esc(r.id)+'">'+(UI.ivEdit?'<button type="button" class="ivgrip" data-ivg="'+esc(r.id)+'" aria-label="Move '+esc(r.inf.name)+'. Drag, or use the arrow keys.">⠿</button>':'')+'<button type="button" class="ivh" data-act="invtoggle" data-id="'+esc(r.id)+'" aria-expanded="'+open+'"><i class="chv2">›</i><h2>'+esc(r.inf.name)+'</h2><span class="spacer"></span><b class="invv">'+fmt0(r.inf.bal!=null?r.inf.bal:r.pos)+'</b></button><div class="sub" style="margin:2px 0 6px 24px">'+esc(r.inf.org)+(r.inf.org?' · ':'')+r.L.length+' position'+(r.L.length===1?'':'s')+'</div>'+(r.gl||CB.by[r.id]?'<div class="glr">'+(r.gl?'<span class="'+(r.gl.d<0?'neg':'pos')+'">'+(r.gl.d<0?'-':'+')+fmt0(Math.abs(r.gl.d)).replace('-','')+' ('+pf(r.gl.p)+')</span> gain/loss':'')+(r.gl&&CB.by[r.id]?' · ':'')+(CB.by[r.id]?'<b class="rdyc">'+fmt0(CB.by[r.id])+' ready to invest</b>':'')+'</div>':'')
+    h+='<section class="card" id="iv-'+esc(r.id)+'" data-iv="'+esc(r.id)+'">'+(UI.ivEdit?'<button type="button" class="ivgrip" data-ivg="'+esc(r.id)+'" aria-label="Move '+esc(r.inf.name)+'. Drag, or use the arrow keys.">⠿</button>':'')+'<button type="button" class="ivh" data-act="invtoggle" data-id="'+esc(r.id)+'" aria-expanded="'+open+'"><i class="chv2">›</i><h2>'+esc(r.inf.name)+'</h2><span class="spacer"></span><b class="invv">'+fmt0(r.inf.bal!=null?r.inf.bal:r.pos)+'</b></button><div class="sub" style="margin:2px 0 6px 24px">'+esc(r.inf.org)+(r.L.length>1||!/certificate of deposit|\bCD\b/i.test(r.inf.name)?(r.inf.org?' · ':'')+r.L.length+' position'+(r.L.length===1?'':'s'):'')+'</div>'+(r.gl||CB.by[r.id]?'<div class="glr">'+(r.gl?'<span class="'+(r.gl.d<0?'neg':'pos')+'">'+(r.gl.d<0?'-':'+')+fmt0(Math.abs(r.gl.d)).replace('-','')+' ('+pf(r.gl.p)+')</span> gain/loss':'')+(r.gl&&CB.by[r.id]?' · ':'')+(CB.by[r.id]?'<b class="rdyc">'+fmt0(CB.by[r.id])+' ready to invest</b>':'')+'</div>':ivLine(r.id))
      +(()=>{
        // one spot, two views: balance over time or what it holds (switch with the tabs)
        const pie=acctSecPie(r.id),vw=(UI.ivVw||{})[r.id]==='pie'&&pie?'pie':'bal';
@@ -5014,7 +5034,7 @@ function prefsCardHTML(){
    +'<label class="fld" style="margin:8px 0 4px">Theme<select data-chg="theme" aria-label="Theme">'+[['auto','Follow my device'],['light','Light'],['dark','Dark'],['schedule','Day / Night (by time)']].map(([k,l])=>'<option value="'+k+'"'+(themeMode()===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'
    +'<label class="fld" style="margin:10px 0 4px">People in this household<input type="text" data-chg="people" value="'+esc(people().join(', '))+'" placeholder="e.g. Carlos, Hannah" autocomplete="off"></label>'
    +(people().length?'<details class="ownd"><summary>Who owns each account</summary>'+S.accounts.filter(a=>!a.closed&&!isTwin(a)).map(a=>'<label class="ownr"><span>'+esc(a.name)+'</span><select data-chg="owner" data-id="'+esc(a.id)+'">'+people().concat(['Shared']).map(p=>'<option'+(ownerOf(a.id)===p?' selected':'')+'>'+esc(p)+'</option>').join('')+'</select></label>').join('')+'</details>':'')
-   +'<div class="fld" style="margin:10px 0 4px"><span style="font-weight:650">Markets'+(fhKey()?hmeta('<b class="okg">On</b>'):'')+'</span>'+(fhKey()?'':'<p class="sub" style="margin:4px 0 6px">A free Finnhub key turns on stock lookup and the AI crash alarm on Overview.</p>'+fhSetupHTML())+'</div></section>';
+   +'<div class="fld" style="margin:10px 0 4px"><span style="font-weight:650">Markets'+(fhKey()?hmeta('<b class="okg">On</b>'):'')+'</span>'+(fhKey()?'':itipH('A free Finnhub key turns on stock lookup and the AI crash alarm on Overview.')+fhSetupHTML())+'</div></section>';
 }
 function viewSettings(){
   const HL=sfHealth();
@@ -5378,7 +5398,7 @@ function pdfCheckHTML(r,it,i){
    +'<li><b>Import anyway:</b> the rows I did read are still correct. Audit will keep this statement flagged, and you can add a missing row by hand in Activity.</li>'
    +'<li><b>Skip it:</b> nothing from this file is added.</li></ul>'
    +'<div class="row">'+(rev?'<button type="button" class="btn small" data-act="pdfflipgo" data-i="'+i+'">Flip signs</button>':'<button type="button" class="btn small" data-act="pdfrows" data-i="'+i+'">Show the rows</button>')+'<button type="button" class="btn ghost small" data-act="pdfskip" data-i="'+i+'">Skip this file</button></div>'
-   +'<p class="sub">If a statement from this bank keeps doing this, share the file with Claude so the app can be taught its layout.</p></div>';
+   +itipH('If a statement from this bank keeps doing this, share the file with Claude so the app can be taught its layout.')+'</div>';
 }
 function recomputePdf(){
   const keys=new Set(S.txns.map(t=>t.key)),sids=new Set(S.txns.filter(t=>t.sid).map(t=>t.sid));
@@ -5830,7 +5850,7 @@ function diagCardHTML(){
    +'<div class="row dbgrow"><button class="btn ghost" data-act="dbgdl">Download debug log</button><button class="btn ghost" data-act="dbgcopy">Copy</button><button class="btn ghost" data-act="dbgclear">Clear</button></div>'
    +'<label class="dbgv"><input type="checkbox" data-chg="dbgverbose"'+(dbgVerbose()?' checked':'')+'> <span><b>Detailed logging</b></span></label>'
    +'<details class="advw"><summary>Advanced</summary><div class="dgroup"><details class="drow"><summary><span>Recent activity<small>Last 40 syncs, imports and errors</small></span></summary><div class="dbg">'+(L.length?L.slice(-40).reverse().map(x=>'<div class="'+x.l+'"><span class="dt">'+tm(x.t)+'</span> <b>'+esc(x.a)+'</b> '+esc(x.m)+'</div>').join(''):'<div>Nothing yet.</div>')+'</div></details>'
-   +rawCardHTML()+'<details class="drow dz"><summary><span>Reset this app<small>Delete everything on this device</small></span></summary><p class="mute" style="margin:0 14px 10px">Deletes every account, transaction, rule and budget from this device. Export a profile first if you might want them back.</p><button class="btn danger small" data-act="clearall">Delete everything</button></details></div></details></section>';
+   +rawCardHTML()+'<details class="drow dz"><summary><span>Reset this app<small>Delete everything on this device</small></span></summary><button class="btn danger small" data-act="clearall" style="margin:0 14px 10px">Delete everything</button></details></div></details></section>';
 }
 const SF={access:null,last:null,busy:false};
 const sfHostOk=u=>{try{const x=new URL(u);return (x.protocol==='https:'&&/(^|\.)simplefin\.org$/i.test(x.hostname))||(x.protocol==='http:'&&(x.hostname==='localhost'||x.hostname==='127.0.0.1'));}catch(e){return false;}};
@@ -5918,7 +5938,7 @@ function healthCardHTML(h){
   const title=onlyOld?'Not synced in '+ageDays(h.last)+' days':n?(h.bad?h.bad+' of '+h.linked+' accounts '+(h.bad===1?'needs':'need')+' attention':'Bank connection needs attention'):'All '+h.linked+' linked accounts look healthy';
   return '<div class="hcard hc2 '+(n?'warn':'ok')+'"><div class="hch"><span class="hci" aria-hidden="true">'+(n?'!':'✓')+'</span><div><b>'+esc(title)+'</b><div class="sub">'+esc(last)+'</div></div></div>'
    +(n?(onlyOld?'':'<ul class="hcl">'+h.issues.map(x=>'<li><span class="hcn"><b>'+esc(x.bank)+'</b>'+(x.n>1?' <span class="mute">· '+x.n+' accounts</span>':'')+'</span><span class="hchipx warn">'+esc(x.why)+'</span></li>').join('')+'</ul>')
-     +'<div class="row hca">'+(onlyOld?'<button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><span class="sub">Your banks have not been checked from this device since then.</span>':'<a class="btn small" href="https://bridge.simplefin.org" target="_blank" rel="noopener">Fix at SimpleFIN '+EXTI+'</a>')+'</div>':'')+'</div>';
+     +'<div class="row hca">'+(onlyOld?'<button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button>':'<a class="btn small" href="https://bridge.simplefin.org" target="_blank" rel="noopener">Fix at SimpleFIN '+EXTI+'</a>')+'</div>':'')+'</div>';
 }
 // a certificate of deposit counts as an investment
 const CDRE=/\bcd\b|certificate of deposit|share certificate/i;
@@ -6245,6 +6265,7 @@ const ACT={
   hcrange(el){UI.hcR=UI.hcR||{};UI.hcR[el.dataset.id]=el.dataset.r;render();},
   rcall(){UI.rcAll=!UI.rcAll;render();},
   gouncat(){jmp();UI.filters={q:'',acct:'',cat:'Uncategorized',month:''};UI.limit=200;UI.tab='txns';render();},
+  ivsince(el){const d=el.dataset.d;if(d) toast('Since '+new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}));},
   invtoggle(el){const id=el.dataset.id,open=el.getAttribute('aria-expanded')!=='true';let o=invOpen().filter(x=>x!==id);if(open)o.push(id);try{FOLD.set('hb-invopen3',JSON.stringify(o));}catch(e){}el.setAttribute('aria-expanded',open);const b=el.closest('section').querySelector('.ipl');if(b)b.hidden=!open;},
   invgo(el){const id=el.dataset.id;UI.tab='invest';UI.iv='inv';if(id){const o=invOpen().filter(x=>x!==id);o.push(id);try{FOLD.set('hb-invopen3',JSON.stringify(o));}catch(e){}}render();window.scrollTo(0,0);setTimeout(()=>{const e=id&&document.getElementById('iv-'+id);if(e) e.scrollIntoView({behavior:'smooth',block:'start'});},80);},
   goloans(){UI.tab='invest';UI.iv='loans';render();window.scrollTo(0,0);},
