@@ -36,6 +36,9 @@ Logged but too vague to act on yet.
 
 ## Done
 
+### v1.97.4
+- Settings: Categories & rules moved right above Audit.
+
 ### v1.97.3
 - Rules card: Apply · Export · Import on one row; "Saves to Google Drive" line removed.
 - Statement import title on one line ("Statement import · Connected").

@@ -4834,7 +4834,7 @@ function sfCardHTML(){
   return T+hmeta('<b class="okg">Connected</b>')+'</h2>'+itipH(tip)+'<p class="bkline">SimpleFIN</p><p class="sub stwhen">'+(SF.last?'Synced '+bkWhen(SF.last*1000):'Not synced yet')+'</p>'
    +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.97.3';
+const APP_VERSION='1.97.4';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}
@@ -4952,7 +4952,7 @@ function viewInvest0(){
   h+=insightsHTML();
   return h;
 }
-const SETNAV=[['s-sync','Banks'],['s-import','Import'],['s-rules','Rules'],['s-data','Backup'],['s-audit','Audit']];
+const SETNAV=[['s-sync','Banks'],['s-import','Import'],['s-data','Backup'],['s-rules','Rules'],['s-audit','Audit']];
 function settingsTop(){
   return '<div class="snav" role="navigation" aria-label="Jump to a section">'+SETNAV.map(([id,l],i)=>'<button type="button" data-act="setgo" data-to="'+id+'" class="'+((UI.setOn||SETNAV[0][0])===id?'on':'')+'">'+l+'</button>').join('')+'</div>';
 }
@@ -5042,7 +5042,7 @@ function viewSettings(){
   const HL=sfHealth();
   // two pairs share a card: bank sync + your accounts, backup + troubleshooting
   const join=(a,b,id)=>String(a).replace(/<\/section>\s*$/,'')+'<div class="setsub"'+(id?' id="'+id+'"':'')+'>'+String(b).replace(/^\s*<section[^>]*>/,'').replace(/<\/section>\s*$/,'')+'</div></section>';
-  return settingsTop()+join(sfCardHTML(),accountsCardHTML(HL),'acctcard')+importCardHTML()+gdCardHTML()+rulesCardHTML()+bkCardHTML()+profileCardHTML()+auditLinkHTML()+prefsCardHTML()+diagCardHTML()
+  return settingsTop()+join(sfCardHTML(),accountsCardHTML(HL),'acctcard')+importCardHTML()+gdCardHTML()+bkCardHTML()+profileCardHTML()+rulesCardHTML()+auditLinkHTML()+prefsCardHTML()+diagCardHTML()
    +'<p class="mute" style="text-align:center;font-size:12px">HomeBudget v'+APP_VERSION+'</p>';
 }
 
