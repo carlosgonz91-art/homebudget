@@ -20,6 +20,13 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
+- Invest cards (mockup board 1): 401(k) shows "+$X you put in · +$Y dividends · Since <feed start>"; CD shows interest this year, rate, maturity date and a time-left bar. Label the 401(k)s as Fidelity Investments, never DTCC. No "New" badges, no subtitle under "Accounts".
+- Text sweep: remove open explainer text and move it into the card's ⓘ (or delete it). Found:
+  - Settings: "Drag ⠿ to move an account…", "A free Finnhub key turns on…", "Google Drive keeps it off your phone…", "Copies a ready-made question for Claude…", "Deletes every account…" (move into the confirm dialog), "Your banks have not been checked…"
+  - Import: "Pick as many files as you like…", "Money out should be red…", "If a statement from this bank keeps doing this…", "Only the principal part of each payment…", "Moves to and from vaults…"
+  - Loans: "Add the rate and payment to see…", "Payment found in your account; it may include escrow.", "Pick an amount to see how much sooner…"
+  - Split: "The rest stays as <cat>. Up to $X."
+  - Keep only short empty states (e.g. "The chart appears once there are two months of data", "Shows today. No history for <month>") and real errors.
 - Overview hero: keep the net block as is (DECEMBER · NET, big number, "Kept X% of income" chip). Move Income/Spending to an In/Out pair on the right of the net. Replace the three tiles with a "budget left of total" line plus a thin bar. Goal: save vertical space. Mockup: Design canvas "Invest account lines mockup", board B.
 
 ## Later
