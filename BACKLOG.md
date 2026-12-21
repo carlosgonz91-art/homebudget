@@ -20,7 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-Nothing yet.
+- Overview hero: keep the net block as is (DECEMBER · NET, big number, "Kept X% of income" chip). Move Income/Spending to an In/Out pair on the right of the net. Replace the three tiles with a "budget left of total" line plus a thin bar. Goal: save vertical space. Mockup: Design canvas "Invest account lines mockup", board B.
 
 ## Later
 
