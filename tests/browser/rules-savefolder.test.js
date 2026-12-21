@@ -17,11 +17,11 @@ const R = {}, fail = []; const ok = (n, c, i) => { R[n] = c ? 'PASS' : 'FAIL ' +
   await p.evaluate(t => { localStorage.setItem('hb-gd', JSON.stringify({ cid: 'x', folder: { id: 'stmt', name: 'Statements' }, logs: { id: 'LOGS', name: 'Budget logs', shared: ['h@x.com'] } })); localStorage.setItem('hb-gdtok', t); localStorage.setItem('hb-device', 'Carlos Pixel 10'); UI.tab = 'settings'; render(); }, TOK());
   await p.waitForTimeout(400);
   R.labels = await p.$$eval('#s-rules .bgrid2 .btn, #s-profile .bgrid2 .btn', x => x.map(e => e.innerText.trim()));
-  ok('labels say what they act on', ['Apply rules', 'Export rules', 'Import rules', 'Export profile', 'Import profile', 'Export CSV', 'Export for Claude'].every(l => R.labels.includes(l)), R.labels);
+  ok('labels say what they act on', ['Apply rules', 'Export rules', 'Import rules', 'Export profile', 'Import profile', 'Export all data', 'Export for Claude'].every(l => R.labels.includes(l)), R.labels);
   R.title = await p.$eval('#s-profile h2', e => e.innerText.trim());
   ok('card title', /^Export & import profile/.test(R.title), R.title);
   R.saveLines = await p.$$eval('.svl', x => x.map(e => e.innerText));
-  ok('save line on Rules and Profile cards', R.saveLines.length >= 2 && R.saveLines.every(t => /Saves to Google Drive → Budget logs · Change/.test(t)), R.saveLines);
+  ok('save line on Rules card only', R.saveLines.length === 1 && R.saveLines.every(t => /Saves to Google Drive → Budget logs · Change/.test(t)), R.saveLines);
   R.drive = await p.$eval('#s-gdrive', e => e.innerText);
   ok('Drive card shows Connected and the folder', /Connected/.test(R.drive) && /Google Drive → Statements · Change/.test(R.drive) && /[Cc]hecked/.test(R.drive), R.drive.slice(0, 200));
   // Export rules → Drive folder
@@ -38,8 +38,8 @@ const R = {}, fail = []; const ok = (n, c, i) => { R[n] = c ? 'PASS' : 'FAIL ' +
   const n1 = await p.evaluate(() => S.rules.length);
   ok('Import rules from Drive brings them back', n1 === n0, { n0, n1, pick: R.pick, msg: R.impMsg });
   // Change folder from the save line
-  await p.click('#s-profile [data-act=savepick]'); await p.waitForSelector('.fpl button'); await p.click('.fpl button:has-text("Backups")'); await p.waitForTimeout(400); await p.click('#fpUse'); await p.waitForTimeout(400);
-  R.after = await p.$eval('#s-profile .svl', e => e.innerText);
+  await p.click('#s-rules [data-act=savepick]'); await p.waitForSelector('.fpl button'); await p.click('.fpl button:has-text("Backups")'); await p.waitForTimeout(400); await p.click('#fpUse'); await p.waitForTimeout(400);
+  R.after = await p.$eval('#s-rules .svl', e => e.innerText);
   ok('Change folder right from the save line', /Backups/.test(R.after) && (await p.evaluate(() => gdCfg().save.own)), R.after);
   R.errs = errs;
   ok('no page errors', !errs.length, errs);

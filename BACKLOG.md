@@ -36,6 +36,12 @@ Logged but too vague to act on yet.
 
 ## Done
 
+### v1.97.2
+- Cut filler words ("about", "estimated", extra sentences) from app text, e.g. CD shows "+$1,400 interest this year · 3.9%".
+- Profile card: removed the "Saves to Google Drive" line (still on the Rules card).
+- "Export CSV" renamed "Export all data".
+- Debug log: Download button shows its label.
+
 ### v1.97.1
 - 401(k) line shows contributions only (dividends removed).
 - Overview: bigger In/Out to fill the purple card.

@@ -2618,7 +2618,7 @@ function gigHTML(){
    +(sw!=null?'<div class="stile" style="--c:#6366f1"><small>Spendable</small><b>'+fmt0(sw)+'</b><span>this week</span></div>':'')+'</div>'
    +bars
    +(Object.keys(cur.by).length?'<div class="gigapps">'+Object.entries(cur.by).sort((a,b)=>b[1]-a[1]).map(([a,v])=>'<span class="gga"><b>'+esc(a)+'</b> '+fmt0(v)+'</span>').join('')+'</div>':'')
-   +'<div class="gigf"><label class="sub">Set aside for taxes <select data-chg="gigtax" aria-label="Percent of gig pay to set aside for taxes">'+[0,15,20,25,30,35].map(p=>'<option value="'+p+'"'+(p===pct?' selected':'')+'>'+p+'%</option>').join('')+'</select></label>'+(Q?'<span class="sub">Next estimated payment <b>'+Q[1]+'</b></span>':'')+'</div></section>';
+   +'<div class="gigf"><label class="sub">Set aside for taxes <select data-chg="gigtax" aria-label="Percent of gig pay to set aside for taxes">'+[0,15,20,25,30,35].map(p=>'<option value="'+p+'"'+(p===pct?' selected':'')+'>'+p+'%</option>').join('')+'</select></label>'+(Q?'<span class="sub">Next payment <b>'+Q[1]+'</b></span>':'')+'</div></section>';
 }
 function paceOf(ym){
   const T=todayISO();if(ym!==T.slice(0,7)) return null;
@@ -2665,7 +2665,7 @@ function hxShow(w,frac){
   if(has){q.style.left=(xf*100)+'%';q.style.top=(yf(D.C[i])*100)+'%';q.hidden=false;}else q.hidden=true;
   if(D.P[i]!=null){q2.style.left=(xf*100)+'%';q2.style.top=(yf(D.P[i])*100)+'%';q2.hidden=false;}else q2.hidden=true;
   const day=D.ym+'-'+String(i+1).padStart(2,'0'),dd=has?D.C[i]-(D.P[i]||0):null;
-  t.innerHTML='<span>'+niceDay(day)+'</span>'+(has?'<b>'+fmt0(D.C[i])+' spent so far</b>'+(D.dv[i]>0?'<em>'+fmt0(D.dv[i])+' that day</em>':'<em>Nothing spent that day</em>'):(D.pace?'<b>Pace: about '+fmt0(Math.round(D.pace*(i+1)/D.n))+'</b>':'<b>Not here yet</b>'))
+  t.innerHTML='<span>'+niceDay(day)+'</span>'+(has?'<b>'+fmt0(D.C[i])+' spent so far</b>'+(D.dv[i]>0?'<em>'+fmt0(D.dv[i])+' that day</em>':'<em>Nothing spent that day</em>'):(D.pace?'<b>Pace '+fmt0(Math.round(D.pace*(i+1)/D.n))+'</b>':'<b>Not here yet</b>'))
     +(D.P[i]!=null?'<em>Last month by now: '+fmt0(D.P[i])+'</em>':'');
   t.hidden=false;t.classList.remove('r');{const cw=w.querySelector('.hxcw').clientWidth,tw=t.offsetWidth,x=xf*cw;let L=x+10;if(L+tw>cw) L=x-10-tw;if(L<0) L=Math.max(0,Math.min(cw-tw,x-tw/2));t.style.left=L+'px';}
   const d0=w.querySelector('.hxd');if(d0) d0.style.opacity='.3';
@@ -3343,7 +3343,7 @@ function bubbleCalc(){
   const med=a=>{a=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null;};
   const sgn=x=>(x>=0?'up ':'down ')+Math.abs(Math.round(x*100))+'%';
   const scoreOf=x=>{
-    if(x.kind==='pe'){const v=med(BBGIANTS.map(s=>(rd(s)||{}).pe));return v==null?null:{sc:cl((v-20)/40*100),val:'Priced at '+Math.round(v)+'× a year of profit (normal is about 20×)',raw:v};}
+    if(x.kind==='pe'){const v=med(BBGIANTS.map(s=>(rd(s)||{}).pe));return v==null?null:{sc:cl((v-20)/40*100),val:'Priced at '+Math.round(v)+'× a year of profit (normal 20×)',raw:v};}
     if(x.kind==='run'){const v=med(BBGIANTS.map(s=>(rd(s)||{}).r52));return v==null?null:{sc:cl(v*100),val:'Typical AI giant is '+sgn(v)+' in a year',raw:v};}
     if(x.kind==='conc'){const a=rd('QQQ'),b=rd('RSP');if(!a||!b||a.r13==null||b.r13==null) return null;const g=a.r13-b.r13;return {sc:cl((g+.02)/.12*100),val:'Last 3 months: tech '+sgn(a.r13)+', everything else '+sgn(b.r13),raw:g};}
     const d=rd(x.s);if(!d) return null;
@@ -3385,7 +3385,7 @@ function bubbleHTML(){
   if(!fhKey()) return wCard('AI crash alarm','',itipH('Needs a free Finnhub key. Sign up at <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io</a> (takes a minute), copy the API key from the dashboard and paste it here. It stays on this device only.')+fhSetupHTML());
   ensureQuotes();
   const c=bubbleCalc();
-  if(!c){const err=MK.err&&!MK.busy;return '<section class="card bbl"><h2>AI crash alarm</h2><div class="bbh"><b>'+(err?'Couldn\'t load prices':'Checking prices…')+'</b><div class="sub">'+(err?(MK.err==='key'?'Finnhub rejected the key.':MK.err==='rate'?'Too many requests. Trying again in a minute.':'The price service didn\'t answer.'):'Pulling '+BUBBLE.length+' tickers. The free price feed allows about 50 a minute, so a first load can take a minute or two.')+'</div>'+(err?'<button type="button" class="btn small ghost" style="margin-top:8px" data-act="mkretry">Retry</button>':'')+'</div></section>';}
+  if(!c){const err=MK.err&&!MK.busy;return '<section class="card bbl"><h2>AI crash alarm</h2><div class="bbh"><b>'+(err?'Couldn\'t load prices':'Checking prices…')+'</b><div class="sub">'+(err?(MK.err==='key'?'Finnhub rejected the key.':MK.err==='rate'?'Too many requests. Trying again in a minute.':'The price service didn\'t answer.'):'Loading '+BUBBLE.length+' tickers…')+'</div>'+(err?'<button type="button" class="btn small ghost" style="margin-top:8px" data-act="mkretry">Retry</button>':'')+'</div></section>';}
   const sc=c.score,lv=bbLevel(sc),prev=bbSnap(c);
   // the dial: 4 zones, needle jitters more when less of the model has live data (NYT-needle style)
   const cx=150,cy=150,R=118,W=300,ang=v=>Math.PI*(1-v/100),P=(v,r)=>[cx+r*Math.cos(ang(v)),cy-r*Math.sin(ang(v))];
@@ -3405,7 +3405,7 @@ function bubbleHTML(){
   // your exposure
   let mine=0,all=0;const H=S.holdings||{};Object.keys(H).forEach(id=>(H[id]||[]).forEach(h=>{const v=h.value||0;all+=v;const sy=String(h.sym||'').toUpperCase();if(BBGIANTS.includes(sy==='GOOG'?'GOOGL':sy)||BUBBLE.includes(sy)&&!['HYG','BIZD','TLT','VIXY','QQQ','RSP'].includes(sy)) mine+=v;}));
   const idx=Object.keys(H).some(id=>(H[id]||[]).some(h=>/^(VTI|VOO|SPY|QQQ|FXAIX|VT|IVV|FSKAX|FZROX|ITOT|SCHB|SCHX)$/.test(String(h.sym||'').toUpperCase())));
-  const risk=!all?'':mine>=1?'<div class="bbx" style="--c:'+lv[3]+'"><b>You own '+fmt0(mine)+' of these stocks</b> ('+(mine/all*100<1?'<1':Math.round(mine/all*100))+'% of your investments). A 30% drop would cost about <b>'+fmt0(mine*.3)+'</b>.'+(idx?' Your index funds hold plenty of them too.':'')+'</div>':idx?'<div class="bbx" style="--c:'+lv[3]+'"><b>You don\'t own these directly,</b> but index funds like VTI hold a lot of them.</div>':'';
+  const risk=!all?'':mine>=1?'<div class="bbx" style="--c:'+lv[3]+'"><b>You own '+fmt0(mine)+' of these stocks</b> ('+(mine/all*100<1?'<1':Math.round(mine/all*100))+'% of your investments). A 30% drop would cost <b>'+fmt0(mine*.3)+'</b>.'+(idx?' Your index funds hold plenty of them too.':'')+'</div>':idx?'<div class="bbx" style="--c:'+lv[3]+'"><b>You don\'t own these directly,</b> but index funds like VTI hold a lot of them.</div>':'';
   const chip=v=>v==null?'<span class="bbs na">N/A</span>':'<span class="bbs" style="--c:'+bbLevel(v)[3]+'">'+v+'</span>';
   const bar=v=>v==null?'<i class="bbbar"></i>':'<i class="bbbar"><b style="width:'+Math.max(3,v)+'%;background:'+bbLevel(v)[3]+'"></b></i>';
   const cats=CS.map(k=>'<details class="bbc"><summary><span class="bbcn"><b>'+esc(k.n)+'</b><small>'+(k.sc==null?'No live data · not counted':'Counts for '+k.w+'% of the score')+'</small></span>'+bar(k.sc)+chip(k.sc)+'</summary>'
@@ -3564,7 +3564,7 @@ function ytdInt(L){if(!L||!(L.rate>0)) return null;const H=(L.hist||[]).slice().
   const t=todayISO(),y=t.slice(0,4);let sum=0,n=0;
   for(let m=1;m<=+t.slice(5,7);m++){const ym=y+'-'+String(m).padStart(2,'0'),prev=addMonths(ym,-1),b=valAt(H,ymEnd(prev));const bal=b!=null?b:(H[0][0]<=ym+'-28'?H[0][1]:null);if(bal==null||bal<0.5) continue;sum+=bal*L.rate/1200;n++;}
   return n?{sum,n}:null;}
-const ytdIntP=(L,st)=>{const r=ytdInt(L);return r?'<p class="sub" style="'+st+'">About <b>'+fmt0(r.sum)+'</b> paid in interest so far in '+todayISO().slice(0,4)+' ('+r.n+' payment'+(r.n>1?'s':'')+', estimated from your balance and '+L.rate+'% rate).</p>':'';};
+const ytdIntP=(L,st)=>{const r=ytdInt(L);return r?'<p class="sub" style="'+st+'"><b>'+fmt0(r.sum)+'</b> interest paid in '+todayISO().slice(0,4)+'</p>':'';};
 // full page (Invest tab → Loans)
 function loansPageHTML(){
   const A=loanAccts().map(a=>({a,L:loanInfo(a)})).filter(x=>x.L);
@@ -3616,7 +3616,7 @@ function ivLine(id){
   let cd=null;try{cd=bankCDs().find(c=>c.acct===a.id)||null;}catch(e){}
   if(cd){const it=sum(/interest/i),dl=x=>new Date(x+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
     const s=cd.start?dayNum(cd.start):null,e=dayNum(cd.mat),n=dayNum(todayISO()),f=s!=null&&e>s?Math.max(0,Math.min(1,(n-s)/(e-s))):null,mo=Math.max(0,Math.round(cd.days/30.44));
-    return '<div class="glr">'+(it>=1?'<span class="pos">+'+fmt0(it)+'</span> interest this year':'')+(it>=1&&cd.rate?' · ':'')+(cd.rate?'about '+(+cd.rate).toFixed(1)+'%':'')+'</div>'
+    return '<div class="glr">'+(it>=1?'<span class="pos">+'+fmt0(it)+'</span> interest this year':'')+(it>=1&&cd.rate?' · ':'')+(cd.rate?(+cd.rate).toFixed(1)+'%':'')+'</div>'
       +'<div class="ivcd">'+(f!=null?'<div class="ivcdb"><i style="width:'+(f*100).toFixed(1)+'%"></i></div>':'')+'<div class="ivcdl"><span>Matures <b>'+dl(cd.mat)+'</b></span><span>'+(cd.days<=0?'Matured':mo<1?cd.days+' day'+(cd.days===1?'':'s')+' left':mo+' month'+(mo===1?'':'s')+' left')+'</span></div></div>';}
   const c=sum(/contribution|deferral|employer match/i);if(!(c>=1)) return '';
   const first=T.map(t=>t.date).sort()[0];
@@ -4832,7 +4832,7 @@ function sfCardHTML(){
   return T+hmeta('<b class="okg">Connected</b>')+'</h2>'+itipH(tip)+'<p class="bkline">SimpleFIN</p><p class="sub stwhen">'+(SF.last?'Synced '+bkWhen(SF.last*1000):'Not synced yet')+'</p>'
    +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.97.1';
+const APP_VERSION='1.97.2';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}
@@ -5017,8 +5017,8 @@ async function profileText(){
 function profileCardHTML(){
   return '<section class="card" id="s-profile"><h2>Export &amp; import profile</h2>'
    +itipH('A one-time copy of everything, with your statement PDFs. Use it to keep a copy or move to a new phone: import it there, then add a new SimpleFIN token from the same login. Keep it private: it has your financial data.</p><p class="mute"><b>Share profile</b> sends it with your phone’s share menu. <b>Export for Claude</b> is your data without the PDFs, in parts under 10 MB so Claude can open each one.')
-   +(S.lastBackup?'<p class="sub" style="margin:0 0 4px">Last export '+new Date(S.lastBackup).toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</p>':'')+saveLine()
-   +'<div class="bgrid2"><button class="btn small" data-act="backup">Export profile</button><span class="btn ghost small pick">Import profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import profile"></span>'+(navigator.share?'<button class="btn ghost small" data-act="sharebackup">Share profile</button>':'')+'<button class="btn ghost small" data-act="exportcsv">Export CSV</button><button class="btn ghost small" data-act="claudeexp">Export for Claude</button></div></section>';
+   +(S.lastBackup?'<p class="sub" style="margin:0 0 4px">Last export '+new Date(S.lastBackup).toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</p>':'')
+   +'<div class="bgrid2"><button class="btn small" data-act="backup">Export profile</button><span class="btn ghost small pick">Import profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import profile"></span>'+(navigator.share?'<button class="btn ghost small" data-act="sharebackup">Share profile</button>':'')+'<button class="btn ghost small" data-act="exportcsv">Export all data</button><button class="btn ghost small" data-act="claudeexp">Export for Claude</button></div></section>';
 }
 // Overview: the latest few transactions (investment-account entries left out), same rows as Activity
 function recentHTML(ym){
@@ -5389,7 +5389,7 @@ const pdfTxns=it=>it.res.txns.map(t=>{const o={date:t.date,desc:t.desc,amount:it
 function pdfCheckHTML(r,it,i){
   const R=r.reconcile,sg=it.flip?-1:1,ex=R.expected,got=sg*R.got,off=ex-got,rev=Math.abs(ex+got)<0.01&&Math.abs(ex)>0.01;
   const why=rev?'The amounts look reversed: money in is showing as money out. Tick <b>Flip signs</b> and this should clear.'
-    :Math.abs(got)<Math.abs(ex)?'I probably <b>missed some rows</b> worth about '+fmt(Math.abs(off))+'. This usually means the statement has a layout I do not fully read yet.'
+    :Math.abs(got)<Math.abs(ex)?'I probably <b>missed some rows</b> worth '+fmt(Math.abs(off))+'.'
     :'I may have <b>read a row twice</b> or picked up a line that is not a transaction (about '+fmt(Math.abs(off))+' too much).';
   return '<div class="pvchk"><b><i class="wi"></i>The numbers do not add up yet</b>'
    +'<div class="pvck"><span>Balance change printed on the statement</span><b>'+fmt(ex)+'</b><span>The '+r.txns.length+' rows I read add up to</span><b>'+fmt(got)+'</b><span>Difference</span><b class="neg">'+fmt(Math.abs(off))+'</b></div>'
@@ -5637,7 +5637,7 @@ function bkCardHTML(){
     return '<div class="bkset"><label class="fld">Where it goes<select data-chg="bkto">'+opts.map(k=>'<option value="'+k+'"'+(k===to?' selected':'')+'>'+BK_TO[k]+'</option>').join('')+'</select></label>'
       +(drv?'<label class="fld">Google Drive folder<span class="fpr"><b>'+(cur?esc(cur.name):'HomeBudget')+'</b><button type="button" class="btn ghost small" data-act="gdpick">Choose</button></span></label>':'')
       +(drv&&!(pick||(g.save&&g.save.own))?'<label class="fld">Share the folder with<span class="gdshr"><input type="email" id="gdShare" placeholder="email@gmail.com" autocomplete="off" spellcheck="false" value="'+esc(g.shareWith||'')+'"><button type="button" class="btn ghost small" data-act="gdshare">Save</button></span></label>':'')
-      +'<label class="fld">Statement PDFs<select data-chg="bkpdf"><option value="1"'+(pd?' selected':'')+'>Include them (full restore'+(pdfMB?', about '+bkMB(pdfMB):'')+')</option><option value="0"'+(pd?'':' selected')+'>Leave them out (smaller, faster)</option></select></label>'
+      +'<label class="fld">Statement PDFs<select data-chg="bkpdf"><option value="1"'+(pd?' selected':'')+'>Include them (full restore'+(pdfMB?', '+bkMB(pdfMB):'')+')</option><option value="0"'+(pd?'':' selected')+'>Leave them out (smaller, faster)</option></select></label>'
       +'<div class="bkbtns"><button class="btn small" data-act="bkstart">'+(c.on?'Save':'Start automatic backup')+'</button>'+(UI.bkSetup&&c.on?'<button class="btn ghost small" data-act="bkcancel">Cancel</button><button class="btn ghost small sfdc" data-act="bkoff">Turn off</button>':'')+(c.on?'':'<button class="btn ghost small" data-act="bkrestore">Restore</button>')+'</div></div>';};
   let h='<section class="card" id="s-data"><h2>Automatic backup'+hmeta(c.on?'<b class="okg">On</b>':'<b class="offg">Off</b>')+'</h2>'+tip;const when=c.on&&!UI.bkSetup?'<p class="sub stwhen">'+(BK.busy?'Backing up…':c.wait==='wifi'?'Waiting for Wi-Fi · last one '+(c.at?bkWhen(c.at):'none yet'):c.at?'Backed up '+bkWhen(c.at)+(c.size?' · '+bkMB(c.size):'')+' · '+(c.pdfs?'with PDFs':'no PDFs'):'Not backed up yet')+'</p>':'';
   if(!c.on||UI.bkSetup) h+=setup();
@@ -5736,7 +5736,7 @@ const BMAP={
   delacct:['trash',1],delrule:['trash',1],bdclear:['trash',1],dbgclear:['trash',1],tkdel:['x',1],bndis:['x',1],calday:['x',1],wrem:['x',1],
   clearall:['trash',0],audrm:['trash',0],
   // share · download · copy · refresh
-  flowshare:['share',1],flowsave:['download',1],getfile:['download',1],dbgdl:['download',1],dbgcopy:['copy',1],insrefresh:['refresh',1],
+  flowshare:['share',1],flowsave:['download',1],getfile:['download',1],dbgdl:['download',0],dbgcopy:['copy',1],insrefresh:['refresh',1],
   // page arrows
   mstep:['chev',1],pgprev:['chevL',1],pgnext:['chevR',1],rulepg:['chev',1],tkpage:['chev',1],blcalm:['chev',1],mpyear:['chev',1],
   // connections
@@ -5847,7 +5847,7 @@ function diagCardHTML(){
   const L=DL.buf,errs=L.filter(x=>x.l==='error'),last=errs[errs.length-1],tm=x=>new Date(x).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});
   return '<section class="card" id="s-help"><h2>Debug log'+hmeta(L.length+(L.length===1?' entry':' entries')+' · '+errs.length+' error'+(errs.length===1?'':'s'))+'</h2>'
    +itipH('Records syncs, imports, backups, every message the app shows you, errors, buttons that fail, failed network requests and slow screens. Send it to Claude before a new version is built. It has no bank link or transaction details. The download also includes a diagnostics snapshot: device, storage, timings and your last 60 button taps.</p><p class="mute"><b>Detailed logging</b> also records every button tap and step timing. Turn it on before reproducing a problem, then download the log.'+(last?'</p><p class="mute">Last error: '+esc(last.m)+' ('+tm(last.t)+')':''))
-   +'<div class="row dbgrow"><button class="btn ghost" data-act="dbgdl">Download debug log</button><button class="btn ghost" data-act="dbgcopy">Copy</button><button class="btn ghost" data-act="dbgclear">Clear</button></div>'
+   +'<div class="row dbgrow"><button class="btn ghost" data-act="dbgdl">Download</button><button class="btn ghost" data-act="dbgcopy">Copy</button><button class="btn ghost" data-act="dbgclear">Clear</button></div>'
    +'<label class="dbgv"><input type="checkbox" data-chg="dbgverbose"'+(dbgVerbose()?' checked':'')+'> <span><b>Detailed logging</b></span></label>'
    +'<details class="advw"><summary>Advanced</summary><div class="dgroup"><details class="drow"><summary><span>Recent activity<small>Last 40 syncs, imports and errors</small></span></summary><div class="dbg">'+(L.length?L.slice(-40).reverse().map(x=>'<div class="'+x.l+'"><span class="dt">'+tm(x.t)+'</span> <b>'+esc(x.a)+'</b> '+esc(x.m)+'</div>').join(''):'<div>Nothing yet.</div>')+'</div></details>'
    +rawCardHTML()+'<details class="drow dz"><summary><span>Reset this app<small>Delete everything on this device</small></span></summary><button class="btn danger small" data-act="clearall" style="margin:0 14px 10px">Delete everything</button></details></div></details></section>';
