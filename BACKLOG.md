@@ -20,6 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
+- Settings buttons: one color rule. Purple fill = "run it now" (Sync, Check now, Back up now, Connect). Red = Disconnect/delete. Everything else outlined (Export, Import, Restore, Open audit, Save, Choose files…). Apply app-wide.
 1. "Export & import profile" card: keep Export profile, Import profile, Share profile and Export for Claude as they are. Rename only "Export CSV" → "Export transactions" (a spreadsheet of every transaction, for Excel/Sheets). Update the ⓘ to match.
 
 ## Later
