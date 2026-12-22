@@ -235,8 +235,9 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:2px 0 12px}h2{fon
 .btn{border:0;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;font:inherit;font-weight:650;padding:10px 16px;border-radius:13px;cursor:pointer;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--g1) 80%,transparent);transition:transform .12s,filter .15s,box-shadow .15s}
 .btn:hover{filter:brightness(1.07)}.btn:active{transform:scale(.97)}
 .btn:focus-visible,.brow:focus-visible,nav button:focus-visible,.gear:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-.btn.ghost{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 17%,var(--card)),color-mix(in srgb,var(--ink) 10%,var(--card)));color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:0 1px 0 color-mix(in srgb,#fff 10%,transparent) inset,0 4px 10px -6px rgba(0,0,0,.45)}
-.btn.ghost:hover{background:color-mix(in srgb,var(--ink) 20%,var(--card))}
+:root{--b2a:#ffffff;--b2b:#f1f2f8;--b2h:#e9ebf3}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--b2a:#3b4366;--b2b:#2e3553;--b2h:#434c72}}:root[data-theme="dark"]{--b2a:#3b4366;--b2b:#2e3553;--b2h:#434c72}
+.btn.ghost{background:linear-gradient(180deg,var(--b2a),var(--b2b));color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 13%,transparent);box-shadow:0 1px 0 color-mix(in srgb,#fff 10%,transparent) inset,0 4px 10px -6px rgba(0,0,0,.45)}
+.btn.ghost:hover{background:var(--b2h)}
 .btn.danger{background:color-mix(in srgb,var(--bad) 9%,var(--card));color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 28%,var(--line));box-shadow:none}
 .btn.small{padding:6px 11px;font-size:13px;border-radius:10px}
 .btn[disabled]{opacity:.5;cursor:default}
@@ -4117,7 +4118,7 @@ function viewDash(){
   const sOk=SF.last&&(Date.now()/1000-SF.last)<86400&&!UI._syncErr;
   // yellow once the last good sync is more than a day old, with a nudge to sync
   const sOld=SF.last&&!sOk&&!UI._syncErr;
-  if(SF.access&&sfOnline()) h+='<div class="banner row sy'+(UI._syncErr||sOld?' warn':sOk?' ok':'')+'"><span>'+(SF.last?(UI._syncErr?'':sOk?'<i class="okck'+(fresh?' pop':'')+'" aria-hidden="true">✓</i>':'')+'Synced '+syncWhen(SF.last*1000)+(UI._syncErr?'<small class="syerr">Last try failed. Tap Sync to retry.</small>':sOld?'<small class="syerr">Not synced in over a day. Tap Sync.</small>':''):'Not synced yet')+'</span><span class="spacer"></span><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button></div>';
+  if(SF.access&&sfOnline()) h+='<div class="banner row sy'+(UI._syncErr||sOld?' warn':sOk?' ok':'')+'"><span>'+(SF.last?(UI._syncErr?'':sOk?'<i class="okck'+(fresh?' pop':'')+'" aria-hidden="true">✓</i>':'')+'Synced '+syncWhen(SF.last*1000)+(UI._syncErr?'<small class="syerr">Last try failed</small>':''):'Not synced yet')+'</span><span class="spacer"></span><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button></div>';
   if(UI.pdf&&UI.pdf.sync&&!UI.pdf.busy){const nn=(UI.pdf.items||[]).filter(it=>it.choice==='new'&&(it.fresh||[]).length).length;h+='<div class="banner row"><span><b>'+(nn>1?nn+' new accounts':'New account')+' found.</b> Review to finish the sync.</span><span class="spacer"></span><button class="btn small" data-act="goimport">Review</button></div>';}
   // announcements: sit with the sync banner and can be dismissed (each comes back if its situation changes)
   {const DS=dismissed(),day=Math.floor(Date.now()/864e5),wk=Math.floor(Date.now()/(7*864e5)),HH=sfHealth(),nn=HH.bad+HH.general.length;
@@ -4312,7 +4313,7 @@ function rvQueue(){
   if(!S.rvBase&&S.txns.length){S.rvBase=S.txns.reduce((m,t)=>t.date>m?t.date:m,'');save();}
   const INVA=new Set(S.accounts.filter(a=>a.type==='brokerage').map(a=>a.id));
   const sk=new Set(UI.rvSkip||[]);
-  return S.txns.filter(t=>!t.rv&&!sk.has(t.id)&&!INVA.has(t.acct)&&!['Transfer','Investing'].includes(t.cat)&&(t.cat==='Uncategorized'||t.date>(S.rvBase||'9999'))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  return S.txns.filter(t=>!t.rv&&!sk.has(t.id)&&!INVA.has(t.acct)&&!['Transfer','Investing'].includes(t.cat)&&t.cat==='Uncategorized').sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 }
 function rvSugg(t){ // the categories most likely to be right, best first
   const mk=merchantKey(t.desc),c={};
@@ -4631,11 +4632,13 @@ const gdTok=()=>{try{const t=JSON.parse(localStorage.getItem('hb-gdtok'));return
 const gdHome=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const gdUsable=()=>(location.protocol==='https:'||window.GD_TEST)&&sfOnline();
 const gdCanWrite=()=>{try{const t=JSON.parse(localStorage.getItem('hb-gdtok'));return !!(t&&t.exp>Date.now()+60000&&/drive\.file|auth\/drive(\s|$)/.test(String(t.sc||'')));}catch(e){return false;}};
-function gdAuth(){
+function gdAuth(o){
   const c=gdCfg();if(!c.cid){toast('Add your Google client ID first');return;}
   const st=Array.from(crypto.getRandomValues(new Uint32Array(3))).join('');try{localStorage.setItem('hb-gdstate',st);}catch(e){}
-  const q={client_id:c.cid,redirect_uri:gdHome(),response_type:'token',scope:c.full?GD_SCOPE+' '+GD_WRITE+' '+GD_FULL:c.write?GD_SCOPE+' '+GD_WRITE:GD_SCOPE,include_granted_scopes:'true',state:st};
+  const q={client_id:c.cid,redirect_uri:gdHome(),response_type:'token',scope:(c.full||c.write)?(c.full?GD_SCOPE+' '+GD_WRITE+' '+GD_FULL:GD_SCOPE+' '+GD_WRITE):(()=>{try{const b=JSON.parse(localStorage.getItem('hb-bk'))||{};return b.on&&b.to==='drive';}catch(e){return false;}})()?GD_SCOPE+' '+GD_WRITE:c.full?GD_SCOPE+' '+GD_WRITE+' '+GD_FULL:c.write?GD_SCOPE+' '+GD_WRITE:GD_SCOPE,include_granted_scopes:'true',state:st};
   if(c.hint) q.login_hint=c.hint;
+  // silent: no screens at all when this account already said yes; Google sends back an error if it needs the user
+  if(o&&o.silent&&c.hint){q.prompt='none';try{localStorage.setItem('hb-gdsilent',String(Date.now()));}catch(e){}}
   const go=()=>{location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(q);};Promise.resolve().then(()=>persist()).then(go,go);
 }
 async function gdApi(path,q){
@@ -4789,6 +4792,16 @@ async function outTo(k,where){
 }
 function gdBoot(){
   if(!gdUsable()) return;const c=gdCfg();
+  if(GD_JUST){
+    // just signed in: the "sign in" backup message goes away now, and the account is remembered so Google stops asking which one
+    try{const b=bkCfg();if(b.err&&b.err.kind==='auth'){bkSet({err:undefined});notesPaint();}}catch(e){}
+    gdApi('about',{fields:'user(emailAddress)'}).then(r=>r.json()).then(j=>{const m=j&&j.user&&j.user.emailAddress;if(m&&m!==gdCfg().hint) gdSet({hint:m});}).catch(()=>{});
+  }else{
+    // sign-in ran out (Google only gives an hour): get a new one without any screens when a Drive backup is due
+    try{const b=bkCfg(),last=+localStorage.getItem('hb-gdsilent')||0;
+      if(b.on&&b.to==='drive'&&c.hint&&!gdCanWrite()&&navigator.onLine&&document.visibilityState==='visible'&&Date.now()-last>3*36e5&&(b.err&&b.err.kind==='auth'||Date.now()-(b.at||0)>=bkGap(b))){
+        localStorage.setItem('hb-gdpend',JSON.stringify({k:'backup',at:Date.now()}));dlog('gdrive','Silent sign-in',{});gdAuth({silent:true});return;}}catch(e){}
+  }
   // back from Google after choosing "Save to Google Drive": finish that save
   {let pend=null;try{const v=JSON.parse(localStorage.getItem('hb-gdpend')||'null');if(v&&Date.now()-v.at<15*6e4){if(GD_JUST){pend=v.k;localStorage.removeItem('hb-gdpend');}}else localStorage.removeItem('hb-gdpend');}catch(e){}
    if(pend&&GD_JUST&&pend==='backup'){GD_JUST=false;return bkRun(true);}
@@ -4812,7 +4825,7 @@ function gdCardHTML(){
     const first=UI.gdFirst?'<div class="gdq"><p style="margin:0 0 8px"><b>'+UI.gdFirst.n+' files</b> are already in this folder. Import them too?</p><div class="sfbtns"><button class="btn small" data-act="gdnew">No, only new ones</button><button class="btn ghost small" data-act="gdall">Import all '+UI.gdFirst.n+'</button></div></div>':'';
     return hd(hmeta('<b class="okg">Connected</b>'))+'<p class="bkline">Google Drive → <a href="https://drive.google.com/drive/folders/'+esc(c.folder.id)+'" target="_blank" rel="noopener">'+esc(c.folder.name)+'</a> · <button type="button" class="tlnk" data-act="gdchange">Change</button></p><p class="sub stwhen">'+(c.last?'Checked '+gdAgo(c.last):'Not checked yet')+(c.count!=null?' · '+c.count+' files':'')+'</p>'
       +itipH('New statements you save to your <b>'+esc(c.folder.name)+'</b> folder in Google Drive (or its subfolders) are imported automatically when you open the app. Google asks you to sign in again about once an hour, so after that it waits until you tap Check now.'+(S.files.length?' '+S.files.length+' statement'+(S.files.length===1?' is':'s are')+' saved in the app.':'')+(c.count?' Missing one? <button type="button" class="tlnk" data-act="gdall">Re-import all '+c.count+' files</button>':''))
-      +first+(UI.gdFirst?'':'<div class="sfbtns"><button class="btn small" data-act="gdsync" data-ico="lead">Check now</button><button class="btn ghost small sfdc" data-act="gddisc" data-ico="lead">Disconnect</button></div>')+err+'</section>';
+      +first+(UI.gdFirst?'':'<div class="sfbtns"><button class="btn small" data-act="gdsync" data-ico="lead">Check now</button><button class="btn danger small sfdc" data-act="gddisc" data-ico="lead">Disconnect</button></div>')+err+'</section>';
   }
   const steps='<details class="gdh"'+(c.cid?'':' open')+'><summary>One-time setup (about 10 minutes)</summary><ol class="mute">'
     +'<li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud console</a> and create a project called HomeBudget.</li>'
@@ -4833,9 +4846,9 @@ function sfCardHTML(){
   if(!sfOnline()) return T+'</h2>'+itipH('Automatic sync with SimpleFIN works in the online app. This viewer blocks network access, so use Import below.')+'</section>';
   if(!SF.access) return T+'</h2>'+itipH(tip+' <a href="https://bridge.simplefin.org/simplefin/create" target="_blank" rel="noopener">Create a setup token</a>, then paste it here.')+'<div class="row"><input type="text" id="sfToken" placeholder="Paste SimpleFIN setup token" autocomplete="off" spellcheck="false" style="flex:1;min-width:160px"><button class="btn" data-act="sfconnect">Connect</button></div></section>';
   return T+hmeta('<b class="okg">Connected</b>')+'</h2>'+itipH(tip)+'<p class="bkline">SimpleFIN</p><p class="sub stwhen">'+(SF.last?'Synced '+bkWhen(SF.last*1000):'Not synced yet')+'</p>'
-   +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
+   +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn danger small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.98.0';
+const APP_VERSION='1.98.2';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}
@@ -5669,7 +5682,7 @@ async function rulesFromDrive(){
   busyShow('Looking in Google Drive','Rules files');let L=[];
   try{L=((await (await gdReq(GDF+'?'+new URLSearchParams({q:"trashed=false and name contains 'HomeBudget-rules'",fields:'files(id,name,modifiedTime)',orderBy:'modifiedTime desc',pageSize:'20',supportsAllDrives:'true',includeItemsFromAllDrives:'true'}))).json()).files)||[];}
   catch(e){busyHide();if(e.message==='auth'){try{localStorage.setItem('hb-gdpend',JSON.stringify({k:'rulesimp',at:Date.now()}));}catch(_){}gdAuth();return;}toast('Google Drive: '+e.message);return;}
-  busyHide();if(!L.length){toast('No rules files in your Google Drive yet. Tap Export rules on the other phone first.');return;}
+  busyHide();if(!L.length){toast('No rules files in your Google Drive yet.');return;}
   dialog({msg:'Pick a rules file',select:L.map(f=>[f.id,f.name.replace(/^HomeBudget-rules-[\d-]+_\d{4}_?/,'').replace(/\.json$/,'').replace(/-/g,' ')+' · '+new Date(f.modifiedTime).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})]),selected:L[0].id,ok:'Import',
     onOk:async(_,id)=>{busyShow('Downloading','Rules');try{const t=await (await gdReq(GDF+'/'+id+'?alt=media&supportsAllDrives=true')).text();busyHide();rulesApply(t);}catch(e){busyHide();toast('Google Drive: '+e.message);}}});
 }
@@ -6044,7 +6057,7 @@ async function sfSync(){
     if(!items.length){UI.pdf=null;toast(warn[0]||'SimpleFIN returned no accounts. Link your banks on the SimpleFIN site first.');}
     else if(!nNew){UI.pdf=null;UI._an=null;UI._posAnim=true;UI._fx=true;toast(warn.length?'Synced, but '+(plainSfMsg(warn[0]).bank?plainSfMsg(warn[0]).bank+': ':'')+plainSfMsg(warn[0]).why.toLowerCase()+(warn.length>1?' (+'+(warn.length-1)+' more)':''):'Synced. Nothing new, balances are up to date.',null,warn.length?'warn':'ok');}
     else if(!items.some(it=>it.choice==='new'&&(it.fresh||[]).length)){UI._keepTab=UI.tab;busyHide();await ACT.pdfgo();UI._fx=true;UI._posAnim=true;}
-    else{const nn=items.filter(it=>it.choice==='new'&&(it.fresh||[]).length);dlog('simplefin','New account needs review',nn.map(it=>it.fileName));if(UI.tab==='settings')UI.goto='s-import';toast('New account found. Tap Review on the banner to finish.');}
+    else{const nn=items.filter(it=>it.choice==='new'&&(it.fresh||[]).length);dlog('simplefin','New account needs review',nn.map(it=>it.fileName));if(UI.tab==='settings')UI.goto='s-import';toast('New account found.');}
     UI._okAt=Date.now();
   }catch(e){
     UI._syncErr=true;
@@ -6593,7 +6606,7 @@ if(!S.wB1){S.wB1=1;const W=S.widgets;if(W&&Array.isArray(W.hidden)&&W.hidden.inc
   if(Array.isArray(S.customCats)&&S.customCats.includes(O)){S.customCats=S.customCats.filter(c=>c!==O);n++;}
   if(n){dlog('app','Travel renamed to Travel & Vacation',{n});save();}})();
 if(!S.karV){S.karV=1;let n=0;for(const t of S.txns){if(t.man||!/karaoke/i.test(t.desc||'')||t.cat!=='Subscriptions') continue;t.cat='Entertainment';n++;}if(n){dlog('app','Karaoke moved to Entertainment',{n});save();}}if((S.hsaV||0)<2){S.hsaV=2;let n=0;for(const r of S.rules||[]){if(r.cat==='Transfer'&&r.match&&'current year individual contribution'.includes(r.match)&&r.match.length>=6){r.cat='Investing';n++;}}for(const t of S.txns){if(t.man||!/\b(individual|employer|hsa) contrib/i.test(t.desc||'')||t.cat==='Investing') continue;if((S.rules||[]).some(r=>r.match&&r.cat!=='Investing'&&normMatch(t.desc).includes(r.match))) continue;t.cat='Investing';n++;}if(n){dlog('app','HSA contributions set to Investing',{n});save();}}if(!S.lendV){S.lendV=1;let n=0;for(const t of S.txns){if(t.man||!/capital one transfer/i.test(t.desc||'')||t.cat==='Lending & paybacks') continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;t.cat='Lending & paybacks';n++;}if(n){dlog('app','Capital One transfers set to Lending & paybacks',{n});save();}}
-if(!S.p2pV){S.p2pV=1;let n=0;for(const t of S.txns){if(t.man||!P2P_RE.test(t.desc||'')||!['Transfer','Other'].includes(t.cat)) continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;const c=P2P_OWN.test(t.desc)?'Transfer':'Uncategorized';if(c!==t.cat){t.cat=c;n++;}}if(n){dlog('app','Venmo/Zelle payments set to review',{n});save();setTimeout(()=>toast(n+' Venmo/Zelle payment'+(n===1?' needs':'s need')+' a category. Tap Review uncategorized in Settings.'),1500);}}
+if(!S.p2pV){S.p2pV=1;let n=0;for(const t of S.txns){if(t.man||!P2P_RE.test(t.desc||'')||!['Transfer','Other'].includes(t.cat)) continue;if((S.rules||[]).some(r=>r.match&&normMatch(t.desc).includes(r.match))) continue;const c=P2P_OWN.test(t.desc)?'Transfer':'Uncategorized';if(c!==t.cat){t.cat=c;n++;}}if(n){dlog('app','Venmo/Zelle payments set to review',{n});save();setTimeout(()=>toast(n+' Venmo/Zelle payment'+(n===1?' needs':'s need')+' a category'),1500);}}
 try{if(fixPlanAccounts()){save();render();}}catch(e){}setTimeout(()=>{try{bkPoke();}catch(e){}},5000);try{dlog('app','App opened',{v:APP_VERSION,device:devName(),online:navigator.onLine,standalone:matchMedia('(display-mode: standalone)').matches,screen:innerWidth+'x'+innerHeight,accounts:S.accounts.length,transactions:S.txns.length,backup:bkCfg().on?bkCfg().to:'off',persistentStorage:STO.persisted,askedNow:STO.asked,safetyCopy:(()=>{try{return Math.round((localStorage.getItem('hb-mirror')||'').length/1024)+' KB';}catch(e){return null;}})()},STO.persisted===false?'warn':'info');}catch(e){}setTimeout(()=>{try{wipeCheck();}catch(e){dlog('storage','Wipe check failed',errInfo(e),'error');}},GD_JUST?2500:1600);try{if(mergeOldFeedDupes()){save();render();}}catch(e){dlog('app','Merging re-linked copies failed',errInfo(e),'error');}try{findMovedFeeds(S.sfRaw);if(mergeMovedFeeds()){save();render();}}catch(e){dlog('app','Account merge failed',errInfo(e),'error');}if(!S.gigV){S.gigV=1;let n=0;for(const t of S.txns){if(t.man) continue;const A=S.accounts.find(a=>a.id===t.acct);if(isGigPay(t.desc,t.amount,A)&&!isInc(t.cat)&&!['Transfer','Investing','Lending & paybacks','Work reimbursement'].includes(t.cat)){t.cat='Income';delete t.sub;n++;}}if(n){UI.mdc={};dlog('app','Gig pay moved to Income',{n});save();render();}}if(!S.ivgV){S.ivgV=1;if(Array.isArray(S.invOrder)&&S.invOrder.length){S.invOrder=null;save();}}if(!S.tyV){S.tyV=1;let n=0;for(const a of S.accounts){if(a.type==='checking'&&/\bsavings?\b/i.test(a.name||'')&&!/checking/i.test(a.name||'')){a.type='savings';n++;}}if(n){save();render();}}setTimeout(()=>backfillStmtBal().catch(()=>{}),1500);setTimeout(()=>{try{gdBoot();}catch(e){}},GD_JUST?50:1200);})();
 
 // swipe a banner sideways to dismiss it (touch or mouse); a small x shows on hover for desktop

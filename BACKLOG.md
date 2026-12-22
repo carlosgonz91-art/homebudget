@@ -36,6 +36,12 @@ Logged but too vague to act on yet.
 
 ## Done
 
+### v1.98.2
+- Review queue is uncategorized only.
+- Google sign-in: remembers your account; renews itself silently when a Drive backup is due; the "sign in" backup message clears the moment you sign in.
+- Disconnect buttons are red; neutral buttons are lighter.
+- Removed "Tap Sync" and other "Tap …" hints.
+
 ### v1.98.0
 - Button colors follow one rule: purple = run it now (Connect, Sync, Check now, Back up now, Start automatic backup); red = Disconnect/delete; everything else is a solid neutral button (white text in dark mode, dark text in light), no longer outline-only.
 - "Export CSV" is now "Export transactions"; ⓘ explains it.
