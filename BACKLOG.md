@@ -21,7 +21,7 @@ whether to fix it immediately. Do not decide that on your own.
 ## Next patch
 
 - Tiles → style B everywhere (mockup "Style B · every tile group"): numbers on top, label under, no colored boxes; "−/+/=" only where the math holds (Cash flow, Bills this month, Month in review). Covers every .stiles group, Budgets "Left to spend", Invest summary, loan tiles, Audit counts.
-- Gig income card rebuild (mockup "Gig income · Week/Month"): Week · Month · Year · Custom period picker; bars with the amount on each bar; Earned, Taxes owed (25%), and the unemployment weekly limit ($151, set in Preferences) with "$X left" and a dashed limit line in Week view; Month view counts weeks over the limit. Colors: app purple gradient bars, amber for over-limit bars and the limit line; no red.
+- Gig income card rebuild (mockup "Gig income · Week/Month"): Week · Month · Year · Custom period picker; bars with the amount on each bar; Earned, Taxes owed (25%), and the unemployment weekly limit ($151, set in Preferences) with "$X left" and a dashed limit line in Week view; Month view: Earned and Taxes owed only (no "weeks over" count). Colors: app purple gradient bars, amber for over-limit bars and the limit line; no red.
 
 ## Later
 
