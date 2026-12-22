@@ -17,7 +17,7 @@ const R = {}, fail = []; const ok = (n, c, i) => { R[n] = c ? 'PASS' : 'FAIL ' +
   await p.evaluate(t => { localStorage.setItem('hb-gd', JSON.stringify({ cid: 'x', folder: { id: 'stmt', name: 'Statements' }, logs: { id: 'LOGS', name: 'Budget logs', shared: ['h@x.com'] } })); localStorage.setItem('hb-gdtok', t); localStorage.setItem('hb-device', 'Carlos Pixel 10'); UI.tab = 'settings'; render(); }, TOK());
   await p.waitForTimeout(400);
   R.labels = await p.$$eval('#s-rules .brow3 .btn, #s-profile .bgrid2 .btn', x => x.map(e => e.innerText.trim()));
-  ok('labels say what they act on', ['Apply', 'Export', 'Import', 'Export profile', 'Import profile', 'Export all data', 'Export for Claude'].every(l => R.labels.includes(l)), R.labels);
+  ok('labels say what they act on', ['Apply', 'Export', 'Import', 'Export profile', 'Import profile', 'Export transactions', 'Export for Claude'].every(l => R.labels.includes(l)), R.labels);
   R.title = await p.$eval('#s-profile h2', e => e.innerText.trim());
   ok('card title', /^Export & import profile/.test(R.title), R.title);
   R.saveLines = await p.$$eval('.svl', x => x.map(e => e.innerText));

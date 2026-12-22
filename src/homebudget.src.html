@@ -234,7 +234,8 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:2px 0 12px}h2{fon
 .btn{border:0;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;font:inherit;font-weight:650;padding:10px 16px;border-radius:13px;cursor:pointer;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--g1) 80%,transparent);transition:transform .12s,filter .15s,box-shadow .15s}
 .btn:hover{filter:brightness(1.07)}.btn:active{transform:scale(.97)}
 .btn:focus-visible,.brow:focus-visible,nav button:focus-visible,.gear:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-.btn.ghost{background:var(--soft);color:var(--brand);border:1px solid var(--line);box-shadow:none}
+.btn.ghost{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 17%,var(--card)),color-mix(in srgb,var(--ink) 10%,var(--card)));color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:0 1px 0 color-mix(in srgb,#fff 10%,transparent) inset,0 4px 10px -6px rgba(0,0,0,.45)}
+.btn.ghost:hover{background:color-mix(in srgb,var(--ink) 20%,var(--card))}
 .btn.danger{background:color-mix(in srgb,var(--bad) 9%,var(--card));color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 28%,var(--line));box-shadow:none}
 .btn.small{padding:6px 11px;font-size:13px;border-radius:10px}
 .btn[disabled]{opacity:.5;cursor:default}
@@ -3286,7 +3287,7 @@ const px=n=>'$'+(n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:2,minim
 const dpChip=dp=>'<i class="tkc '+(dp>0.005?'up':dp<-0.005?'dn':'fl')+'">'+(dp>0?'+':dp<0?'−':'')+Math.abs(dp).toFixed(2)+'%</i>';
 function fhSetupHTML(){
   return '<div class="fhs">'
-   +'<div class="row" style="gap:8px"><input type="text" id="fhKey" placeholder="Paste Finnhub API key" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn small" data-act="fhsave">Save</button></div>'+(MK.msg?'<p class="sub" style="margin:8px 0 0;color:var(--bad)">'+esc(MK.msg)+'</p>':'')+'</div>';
+   +'<div class="row" style="gap:8px"><input type="text" id="fhKey" placeholder="Paste Finnhub API key" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn small ghost" data-act="fhsave">Save</button></div>'+(MK.msg?'<p class="sub" style="margin:8px 0 0;color:var(--bad)">'+esc(MK.msg)+'</p>':'')+'</div>';
 }
 function tickHTML(){
   if(!wOn('tick')) return '';
@@ -4377,7 +4378,7 @@ function importCardHTML(){
   if(!UI.impAcct&&S.accounts[0]) UI.impAcct=S.accounts[0].id;
   return '<section class="card" id="s-import"><h2>Import files</h2>'
    +itipH('<b>PDF statements:</b> Chase (checking, savings, card), Discover savings, Marcus and Fidelity are read automatically. Each statement is matched to its account by account number, and new accounts are created for you. Every statement is checked against the totals printed on it. Other banks get a best-guess read you can review.</p><p class="mute"><b>CSV / OFX:</b> log in to your bank, open the account, then Activity or Transactions → Download or Export.</p><p class="mute">Pick as many files as you like at once. Duplicate files and overlapping dates are skipped. The original file is kept on this device so the Audit tab can re-check it later.')
-   +'<div class="drop">'+FILES_IC+'<b>Add statements</b><span class="dtypes">PDF · CSV · OFX</span><span class="btn pick">Choose files</span><input type="file" multiple accept=".pdf,.csv,.ofx,.qfx,application/pdf,text/csv,application/x-ofx" data-chg="file" aria-label="Choose files"></div>'
+   +'<div class="drop">'+FILES_IC+'<b>Add statements</b><span class="dtypes">PDF · CSV · OFX</span><span class="btn ghost pick">Choose files</span><input type="file" multiple accept=".pdf,.csv,.ofx,.qfx,application/pdf,text/csv,application/x-ofx" data-chg="file" aria-label="Choose files"></div>'
    +(UI.pdf?pdfPreviewHTML():'')+(UI.import?previewHTML():'')+'</section>';
 }
 function pdfPreviewHTML(){
@@ -4742,7 +4743,7 @@ const rulesText=()=>JSON.stringify({kind:'hb-rules',app:APP_VERSION,from:devName
 const outText=async k=>k==='rules'?rulesText():k==='debug'?JSON.stringify(await debugReport(),null,1):k==='profile'?await profileText():k==='csv'?csvText():JSON.stringify({version:2,app:APP_VERSION,forClaude:true,exported:new Date().toISOString(),state:S,files:[]});
 const stamp=()=>todayISO()+'_'+String(new Date().getHours()).padStart(2,'0')+String(new Date().getMinutes()).padStart(2,'0')+'_'+fileSafe(devName());
 const outBase=k=>({debug:'HomeBudget-debug-',profile:'homebudget-profile-',csv:'HomeBudget-transactions-',rules:'HomeBudget-rules-'}[k]||'homebudget-claude-')+stamp();
-const outWhat=k=>({debug:'Debug log',profile:'Profile',csv:'CSV export',rules:'Rules'}[k]||'Export for Claude');
+const outWhat=k=>({debug:'Debug log',profile:'Profile',csv:'Transactions export',rules:'Rules'}[k]||'Export for Claude');
 const outExt=k=>k==='csv'?'.csv':'.json',outType=k=>k==='csv'?'text/csv':'application/json',outSplit=k=>k==='debug'||k==='claude';
 // Export for Claude and the debug log ask where to go when Google Drive is set up; otherwise they download
 function outAsk(k){
@@ -4810,7 +4811,7 @@ function sfCardHTML(){
   return T+hmeta('<b class="okg">Connected</b>')+'</h2>'+itipH(tip)+'<p class="bkline">SimpleFIN</p><p class="sub stwhen">'+(SF.last?'Synced '+bkWhen(SF.last*1000):'Not synced yet')+'</p>'
    +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn ghost small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.97.4';
+const APP_VERSION='1.98.0';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}
@@ -4948,7 +4949,7 @@ function rulesCardHTML(){
    // the rule list folds open below, like the other expandable lists
    +'<button type="button" class="rtg" data-act="rulestoggle" aria-expanded="'+open+'"><span class="rtgc" aria-hidden="true">›</span>Your rules <span class="sub">· '+n+'</span></button>'
    +(open?'<div class="rls">'+list+'</div>'+nav:'')
-   +catEditHTML()+(un?'<div class="brow1"><button class="btn small" data-act="gouncat" aria-label="Review '+un+' uncategorized">Review '+un+' uncategorized</button></div>':'')+'<div class="brow3"><button class="btn ghost small" data-act="reapply" aria-label="Apply rules to everything">Apply</button><button class="btn ghost small" data-act="rulesexp" aria-label="Export rules">Export</button><button class="btn ghost small" data-act="rulesimpask" aria-label="Import rules">Import</button></div></section>';
+   +catEditHTML()+(un?'<div class="brow1"><button class="btn small ghost" data-act="gouncat" aria-label="Review '+un+' uncategorized">Review '+un+' uncategorized</button></div>':'')+'<div class="brow3"><button class="btn ghost small" data-act="reapply" aria-label="Apply rules to everything">Apply</button><button class="btn ghost small" data-act="rulesexp" aria-label="Export rules">Export</button><button class="btn ghost small" data-act="rulesimpask" aria-label="Import rules">Import</button></div></section>';
 }
 // categories: rename your own, or merge any category into another (moves its transactions, rules and budget)
 const CATFIX=['Uncategorized','Income','Interest','Transfer','Investing'];
@@ -4994,9 +4995,9 @@ async function profileText(){
 }
 function profileCardHTML(){
   return '<section class="card" id="s-profile"><h2>Export &amp; import profile</h2>'
-   +itipH('A one-time copy of everything, with your statement PDFs. Use it to keep a copy or move to a new phone: import it there, then add a new SimpleFIN token from the same login. Keep it private: it has your financial data.</p><p class="mute"><b>Share profile</b> sends it with your phone’s share menu. <b>Export for Claude</b> is your data without the PDFs, in parts under 10 MB so Claude can open each one.')
+   +itipH('A one-time copy of everything, with your statement PDFs. Use it to keep a copy or move to a new phone: import it there, then add a new SimpleFIN token from the same login. Keep it private: it has your financial data.</p><p class="mute"><b>Share profile</b> sends it with your phone’s share menu. <b>Export transactions</b> is a spreadsheet of every transaction, for Excel or Google Sheets. <b>Export for Claude</b> is your data without the PDFs, in parts under 10 MB so Claude can open each one.')
    +(S.lastBackup?'<p class="sub" style="margin:0 0 4px">Last export '+new Date(S.lastBackup).toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</p>':'')
-   +'<div class="bgrid2"><button class="btn small" data-act="backup">Export profile</button><span class="btn ghost small pick">Import profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import profile"></span>'+(navigator.share?'<button class="btn ghost small" data-act="sharebackup">Share profile</button>':'')+'<button class="btn ghost small" data-act="exportcsv">Export all data</button><button class="btn ghost small" data-act="claudeexp">Export for Claude</button></div></section>';
+   +'<div class="bgrid2"><button class="btn small ghost" data-act="backup">Export profile</button><span class="btn ghost small pick">Import profile<input type="file" accept=".json,application/json,text/plain" data-chg="restore" aria-label="Import profile"></span>'+(navigator.share?'<button class="btn ghost small" data-act="sharebackup">Share profile</button>':'')+'<button class="btn ghost small" data-act="exportcsv">Export transactions</button><button class="btn ghost small" data-act="claudeexp">Export for Claude</button></div></section>';
 }
 // Overview: the latest few transactions (investment-account entries left out), same rows as Activity
 function recentHTML(ym){
@@ -5033,7 +5034,7 @@ function findingHTML(f){
   // remember open/closed: the page redraws often (sync, Drive check), which used to snap Details shut on phones
   const dk='ad_'+String(f.tag||'')+String(f.title||'').replace(/\W+/g,'').slice(0,40),dop=UI[dk]===undefined?(refs.length&&f.items&&f.items.length<=4):UI[dk];
   const it=f.items&&f.items.length?'<details data-tg="'+esc(dk)+'"'+(dop?' open':'')+'><summary>Details</summary><ul>'+f.items.slice(0,14).map((x,i)=>'<li>'+esc(x)+acts(refs[i],x)+'</li>').join('')+(f.items.length>14?'<li>…and '+(f.items.length-14)+' more</li>':'')+'</ul></details>':'';
-  const ids=refs.map(r=>r&&r.id).filter(Boolean),see=/uncategorized transaction/.test(f.title)?'<button class="btn small" data-act="gouncat">See transactions ›</button>':ids.length>1?'<button class="btn small" data-act="audgo" data-ids="'+esc(ids.join(','))+'" data-label="'+esc(f.title.slice(0,60))+'">See these '+ids.length+' ›</button>':'';
+  const ids=refs.map(r=>r&&r.id).filter(Boolean),see=/uncategorized transaction/.test(f.title)?'<button class="btn small ghost" data-act="gouncat">See transactions ›</button>':ids.length>1?'<button class="btn small" data-act="audgo" data-ids="'+esc(ids.join(','))+'" data-label="'+esc(f.title.slice(0,60))+'">See these '+ids.length+' ›</button>':'';
   const fin=(see||f.tag&&f.lvl!=='ok')?'<div class="fa">'+see+(f.tag&&f.lvl!=='ok'?'<button class="btn ghost small" data-act="audok" data-k="'+esc('f:'+f.tag+':'+f.title)+'" data-l="'+esc(f.title.slice(0,140))+'">Mark as reviewed</button>':'')+'</div>':'';
   return '<div class="fnd '+f.lvl+'"><span class="ic">'+ic+'</span><div><div>'+esc(f.title)+'</div>'+it+fin+'</div></div>';
 }
@@ -5054,7 +5055,7 @@ function auditLinkHTML(){
   const n=l=>F.filter(f=>f.lvl===l).length,b=n('bad'),w=n('warn');
   return '<section class="card" id="s-audit"><h2>Audit'+hmeta(b?'<b class="badg">'+b+' problem'+(b===1?'':'s')+'</b>':w?'<b class="wrn">'+w+' to check</b>':'<b class="okg">All good</b>')+'</h2>'
    +itipH('Checks your data against your statements: totals, balances from one statement to the next, transfers and duplicates.')
-   +'<p class="sub" style="margin:0 0 10px">'+n('ok')+' passed · '+w+' to check · '+b+' problem'+(b===1?'':'s')+'</p><div class="btngrp"><button class="btn small" data-act="tab" data-tab="audit">Open audit</button></div></section>';
+   +'<p class="sub" style="margin:0 0 10px">'+n('ok')+' passed · '+w+' to check · '+b+' problem'+(b===1?'':'s')+'</p><div class="btngrp"><button class="btn small ghost" data-act="tab" data-tab="audit">Open audit</button></div></section>';
 }
 function viewAudit(){
   if(!S.txns.length) return '<section class="card"><h2>Audit</h2><p class="mute">Import some statements first, then come back here to check them.</p></section>';

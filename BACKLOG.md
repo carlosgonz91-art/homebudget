@@ -20,8 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-- Settings buttons: one color rule. Purple fill = "run it now" (Sync, Check now, Back up now, Connect). Red = Disconnect/delete. Everything else outlined (Export, Import, Restore, Open audit, Save, Choose files…). Apply app-wide.
-1. "Export & import profile" card: keep Export profile, Import profile, Share profile and Export for Claude as they are. Rename only "Export CSV" → "Export transactions" (a spreadsheet of every transaction, for Excel/Sheets). Update the ⓘ to match.
+Nothing yet.
 
 ## Later
 
@@ -36,6 +35,10 @@ Logged but too vague to act on yet.
 
 
 ## Done
+
+### v1.98.0
+- Button colors follow one rule: purple = run it now (Connect, Sync, Check now, Back up now, Start automatic backup); red = Disconnect/delete; everything else is a solid neutral button (white text in dark mode, dark text in light), no longer outline-only.
+- "Export CSV" is now "Export transactions"; ⓘ explains it.
 
 ### v1.97.4
 - Settings: Categories & rules moved right above Audit.
