@@ -2637,6 +2637,8 @@ function gigHTML(){
   const G=GJ?GJ.map(j=>[{date:j.d,amount:j.a},j.app]):S.txns.map(t=>[t,gigApp(t)]).filter(x=>x[1]);
   if(!G.some(([t])=>dayNum(T)-dayNum(t.date)<=90)) return '';
   const R=gigRange(),{p,a,b}=R,inR=G.filter(([t])=>t.date>=a&&t.date<=b),earned=inR.reduce((s,[t])=>s+t.amount,0);
+  // taxes come from what the gig apps actually paid into the bank in this period; earned and the weekly limit come from the jobs
+  const paid=S.txns.filter(t=>t.date>=a&&t.date<=b&&gigApp(t)).reduce((s,t)=>s+t.amount,0);
   const pct=S.gigTax==null?25:S.gigTax,lim=S.gigLimit===undefined?151:(+S.gigLimit||0);
   const md=x=>new Date(x+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
   // bars: days for a week (or a short custom range), weeks for a month, months for a year
@@ -2655,11 +2657,11 @@ function gigHTML(){
   const nav=p==='custom'?'':'<div class="gignav"><button type="button" class="ib" data-act="gigo" data-d="-1" aria-label="Earlier">‹</button><span>'+lbl+'</span><button type="button" class="ib" data-act="gigo" data-d="1" aria-label="Later"'+((UI.gigO||0)>=0?' disabled':'')+'>›</button></div>';
   const seg='<div class="seg2 wts" role="group" aria-label="Gig income period">'+[['week','Week'],['month','Month'],['year','Year'],['custom','Custom']].map(([k,t])=>'<button type="button" data-act="gigp" data-p="'+k+'" class="'+(p===k?'on':'')+'" aria-pressed="'+(p===k)+'">'+t+'</button>').join('')+'</div>';
   const cust=p==='custom'?'<div class="gigcu"><input type="date" data-chg="giga" value="'+a+'" max="'+T+'" aria-label="From"><span>to</span><input type="date" data-chg="gigb" value="'+b+'" max="'+T+'" aria-label="To"></div>':'';
-  const tiles=stiles([{k:'Earned',v:fmt0(earned)},{k:'Taxes owed',v:fmt0(earned*pct/100),s:pct+'%',c:earned>=0.5?'var(--bad)':''},showLim?{k:earned>lim?'Over':'Left',v:fmt0(Math.abs(lim-earned)),s:'of '+fmt0(lim),c:earned>lim?'var(--bad)':''}:null]);
+  const tiles=stiles([{k:'Earned',v:fmt0(earned)},{k:'Taxes owed',v:fmt0(paid*pct/100),s:pct+'%',c:paid>=0.5?'var(--bad)':''},showLim?{k:earned>lim?'Over':'Left',v:fmt0(Math.abs(lim-earned)),s:'of '+fmt0(lim),c:earned>lim?'var(--bad)':''}:null]);
   const Q=(()=>{const yr=T.slice(0,4);return [[yr+'-01-15','Jan 15'],[yr+'-04-15','Apr 15'],[yr+'-06-15','Jun 15'],[yr+'-09-15','Sep 15'],[(+yr+1)+'-01-15','Jan 15']].find(q=>q[0]>=T);})();
   return '<section class="card gigc"><div class="wth"><h2>Gig income</h2>'+nav+'</div>'+seg+cust+tiles+bars
    +'<div class="gigf"><label class="sub">Taxes <select data-chg="gigtax" aria-label="Percent of gig pay to set aside for taxes">'+[0,15,20,25,30,35].map(v=>'<option value="'+v+'"'+(v===pct?' selected':'')+'>'+v+'%</option>').join('')+'</select></label><label class="sub">Limit $<input type="number" inputmode="decimal" min="0" step="1" data-chg="giglim" value="'+(lim||'')+'" placeholder="none" aria-label="Unemployment weekly earnings limit"></label>'+(Q?'<span class="sub">Next tax <b>'+Q[1]+'</b></span>':'')+'</div>'
-   +itipH((GJ?'Jobs from Gig Driver Assist, by the day you did them (updated '+gdAgo(S.gdGig.at)+'). Without it, deposits from the gig apps are counted on the day they reach your bank.':'Deposits from DoorDash, Instacart, Walmart Spark, Amazon Flex, Favor and other gig apps, by the day they reached your bank. Connect Google Drive to count jobs from Gig Driver Assist the day you do them.')+' Weeks run Sunday to Saturday, like an unemployment benefit week; the weekly limit line shows how much more you can earn this week before it counts against your benefit. Taxes is a simple percentage: gig pay has no tax taken out, and estimated payments are due Apr 15, Jun 15, Sep 15 and Jan 15.')+'</section>';
+   +itipH((GJ?'Jobs from Gig Driver Assist, by the day you did them (updated '+gdAgo(S.gdGig.at)+'). Without it, deposits from the gig apps are counted on the day they reach your bank.':'Deposits from DoorDash, Instacart, Walmart Spark, Amazon Flex, Favor and other gig apps, by the day they reached your bank. Connect Google Drive to count jobs from Gig Driver Assist the day you do them.')+' Weeks run Sunday to Saturday, like an unemployment benefit week; the weekly limit line shows how much more you can earn this week before it counts against your benefit. Taxes owed is a simple percentage of what the gig apps actually paid into your bank in this period: gig pay has no tax taken out, and estimated payments are due Apr 15, Jun 15, Sep 15 and Jan 15.')+'</section>';
 }
 function paceOf(ym){
   const T=todayISO();if(ym!==T.slice(0,7)) return null;
@@ -4905,7 +4907,7 @@ function sfCardHTML(){
   return T+hmeta('<b class="okg">Connected</b>')+'</h2>'+itipH(tip)+'<p class="bkline">SimpleFIN</p><p class="sub stwhen">'+(SF.last?'Synced '+bkWhen(SF.last*1000):'Not synced yet')+'</p>'
    +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn danger small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.99.1';
+const APP_VERSION='1.99.2';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}

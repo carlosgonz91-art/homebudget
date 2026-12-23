@@ -36,6 +36,9 @@ Logged but too vague to act on yet.
 
 ## Done
 
+### v1.99.2
+- Gig income: Taxes owed is figured from what the gig apps actually paid into the bank; Earned and the $151 limit stay on Gig Driver Assist jobs.
+
 ### v1.99.1
 - Gig income counts jobs from Gig Driver Assist (GigDriverAssist-backup.csv in Google Drive) on the day you do them, instead of waiting for bank deposits. Matches GD to the cent.
 - "Taxes owed" in red; "Over" instead of a negative "Left" past the weekly limit.
