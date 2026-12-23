@@ -20,8 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-- Tiles → style B everywhere (mockup "Style B · every tile group"): numbers on top, label under on ONE line with any detail inline (e.g. "Spent of $9,490", "Income ▼7%"), never a second line; no colored boxes; "−/+/=" only where the math holds (Cash flow, Bills this month, Month in review). Covers every .stiles group, Budgets "Left to spend", Invest summary, loan tiles, Audit counts.
-- Gig income card rebuild (mockup "Gig income · Week/Month"): Week · Month · Year · Custom period picker; bars with the amount on each bar; Earned, Taxes owed (25%), and the unemployment weekly limit ($151, set in Preferences) with "$X left" and a dashed limit line in Week view; Month view: Earned and Taxes owed only (no "weeks over" count). Look: white card, all bars purple, empty days light gray, gray dashed limit line; no red, no amber.
+Nothing yet.
 
 ## Later
 
@@ -36,6 +35,12 @@ Logged but too vague to act on yet.
 
 
 ## Done
+
+### v1.99.0
+- Tiles: no colored boxes anywhere. Number on top, label and detail on one line under it, color only on the number. − + = shown where the numbers add up (Cash flow, Bills this month, Month in review). Covers every tile group, the Invest summary, loan details and Audit.
+- Invest summary: Gain since bought (green) moved up beside In positions; Ready to invest moved down beside CD interest.
+- Mortgage: Servicer is a small button.
+- Gig income rebuilt: Week · Month · Year · Custom with ‹ › to go back; bars with the amount on each; Earned, Taxes, and Left under the weekly unemployment limit ($151, editable) with a limit line. Weeks run Sunday–Saturday.
 
 ### v1.98.2
 - Review queue is uncategorized only.
