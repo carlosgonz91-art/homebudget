@@ -4817,6 +4817,8 @@ function gdBoot(){
   }else{
     // sign-in ran out (Google only gives an hour): get a new one without any screens when a Drive backup is due
     try{const b=bkCfg(),last=+localStorage.getItem('hb-gdsilent')||0;
+      const gigOld=S.gdGig&&Date.now()-(S.gdGig.at||0)>36e5;
+      if(c.hint&&!gdTok()&&gigOld&&navigator.onLine&&document.visibilityState==='visible'&&Date.now()-last>36e5){dlog('gdrive','Silent sign-in for gig jobs',{});gdAuth({silent:true});return;}
       if(b.on&&b.to==='drive'&&c.hint&&!gdCanWrite()&&navigator.onLine&&document.visibilityState==='visible'&&Date.now()-last>3*36e5&&(b.err&&b.err.kind==='auth'||Date.now()-(b.at||0)>=bkGap(b))){
         localStorage.setItem('hb-gdpend',JSON.stringify({k:'backup',at:Date.now()}));dlog('gdrive','Silent sign-in',{});gdAuth({silent:true});return;}}catch(e){}
   }
@@ -4883,7 +4885,7 @@ function sfCardHTML(){
   return T+hmeta('<b class="okg">Connected</b>')+'</h2>'+itipH(tip)+'<p class="bkline">SimpleFIN</p><p class="sub stwhen">'+(SF.last?'Synced '+bkWhen(SF.last*1000):'Not synced yet')+'</p>'
    +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn danger small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.99.2';
+const APP_VERSION='1.99.3';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}

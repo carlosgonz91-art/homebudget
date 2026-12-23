@@ -36,6 +36,9 @@ Logged but too vague to act on yet.
 
 ## Done
 
+### v1.99.3
+- Gig jobs keep updating: when Google sign-in has run out and the jobs are over an hour old, the app renews it silently.
+
 ### v1.99.2
 - Gig income: Taxes owed is figured from what the gig apps actually paid into the bank; Earned and the $151 limit stay on Gig Driver Assist jobs.
 
