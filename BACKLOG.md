@@ -20,7 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-- Design-rules sweep (CLAUDE.md "Design rules"): long lists show 10 then "View 10 more" (now 5/7/8 in places); every chart shows values on its bars (spending, trends, net worth); Delete only inside Edit, red, type DELETE to confirm; no emoji icons anywhere; numbers follow each screen's filters; text one line with shrink-to-fit.
+Nothing yet.
 
 ## Later
 
@@ -35,6 +35,12 @@ Logged but too vague to act on yet.
 
 
 ## Done
+
+### v2.0.0
+- Every list shows 10, then "View 10 more" (rules list too; no more pages).
+- Rules: Delete buttons only in Edit; deleting a rule, an account or everything asks you to type DELETE.
+- No emoji icons; category icons fall back to a letter.
+- One-line text: account names, gain %, and Audit titles shortened to fit; Invest summary numbers first.
 
 ### v1.99.3
 - Gig jobs keep updating: when Google sign-in has run out and the jobs are over an hour old, the app renews it silently.

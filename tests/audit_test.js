@@ -24,9 +24,9 @@ const itemsOf=(F,re)=>{const f=find(F,re)[0];return f?f.items.join('\n'):''};
 {const F=run(mk({txns:[tx()]}));T('every finding has lvl/title/items',F.every(f=>['bad','warn','info','ok'].includes(f.lvl)&&typeof f.title==='string'&&Array.isArray(f.items)));}
 
 // ---------- 1. statement totals ----------
-{const S=mk({files:[file({reconcile:{ok:true}}),file({start:'2026-11-01',end:'2026-11-30',reconcile:{ok:true}})],txns:[]});const F=run(S);T('1a all files match -> ok 2 of 2',has(F,/^2 of 2 saved files match/,'ok'),F);T('1a no bad',!lv(F,'bad').length);}
-{const S=mk({files:[file({reconcile:{ok:false,expected:50,got:49.5}}),file({start:'2026-11-01',end:'2026-11-30',reconcile:{ok:true}})],txns:[tx()]});const F=run(S);T('1b one mismatch -> bad',has(F,/^1 statement doesn't match/,'bad'),F);T('1b items show expected and read',/statement says \$50\.00, read \$49\.50/.test(itemsOf(F,/doesn't match/)),itemsOf(F,/doesn't match/));T('1b the other file counts as ok',has(F,/^1 of 2 saved files match/,'ok'),F);}
-{const S=mk({files:[file({reconcile:{ok:false,expected:-5,got:-6}}),file({start:'2026-11-01',end:'2026-11-30',reconcile:{ok:false,expected:1,got:2}})],txns:[tx()]});const F=run(S);T('1c plural wording',has(F,/^2 statements don't match the totals printed on them/,'bad'),F);T('1c negative money formatting',/-\$5\.00/.test(itemsOf(F,/match the totals/)));T('1c no ok line when none match',!has(F,/saved files match/));}
+{const S=mk({files:[file({reconcile:{ok:true}}),file({start:'2026-11-01',end:'2026-11-30',reconcile:{ok:true}})],txns:[]});const F=run(S);T('1a all files match -> ok 2 of 2',has(F,/^2 of 2 files match/,'ok'),F);T('1a no bad',!lv(F,'bad').length);}
+{const S=mk({files:[file({reconcile:{ok:false,expected:50,got:49.5}}),file({start:'2026-11-01',end:'2026-11-30',reconcile:{ok:true}})],txns:[tx()]});const F=run(S);T('1b one mismatch -> bad',has(F,/^1 statement doesn't match/,'bad'),F);T('1b items show expected and read',/statement says \$50\.00, read \$49\.50/.test(itemsOf(F,/doesn't match/)),itemsOf(F,/doesn't match/));T('1b the other file counts as ok',has(F,/^1 of 2 files match/,'ok'),F);}
+{const S=mk({files:[file({reconcile:{ok:false,expected:-5,got:-6}}),file({start:'2026-11-01',end:'2026-11-30',reconcile:{ok:false,expected:1,got:2}})],txns:[tx()]});const F=run(S);T('1c plural wording',has(F,/^2 statements don't match the totals printed on them/,'bad'),F);T('1c negative money formatting',/-\$5\.00/.test(itemsOf(F,/match the totals/)));T('1c no ok line when none match',!has(F,/files match their printed totals/));}
 {const S=mk({files:[file({reconcile:undefined,kind:'csv',name:'a.csv',start:undefined,end:undefined})],txns:[tx()]});const F=run(S);T('1d csv has no totals -> info with name',has(F,/^1 file has no printed totals/,'info')&&/a\.csv/.test(itemsOf(F,/no printed totals/)),F);}
 {const S=mk({files:[file({reconcile:undefined,kind:'csv',start:undefined,end:undefined}),file({reconcile:undefined,kind:'ofx',start:undefined,end:undefined})],txns:[tx()]});T('1e plural info wording',has(run(S),/^2 files have no printed totals/));}
 {const S=mk({files:[],txns:[tx()]});T('1f no files -> info',has(run(S),/^No original files saved yet/,'info'));T('1f no src check when no files',!has(run(S),/saved original/));}
@@ -34,7 +34,7 @@ const itemsOf=(F,re)=>{const f=find(F,re)[0];return f?f.items.join('\n'):''};
 // ---------- 2. continuity between statements ----------
 const ST=(s,e,b,en,o)=>file(Object.assign({start:s,end:e,beginBal:b,endBal:en},o||{}));
 const withFiles=(files,txns)=>mk({files,txns:txns||[tx({date:'2026-10-10'})]});
-{const F=run(withFiles([ST('2026-10-01','2026-10-31',100,150),ST('2026-11-01','2026-11-30',150,200)]));T('2a contiguous + matching -> ok hand-off',has(F,/^1 statement-to-statement balance hand-offs line up/,'ok'),F);T('2a no gap warning',!has(F,/gap/));}
+{const F=run(withFiles([ST('2026-10-01','2026-10-31',100,150),ST('2026-11-01','2026-11-30',150,200)]));T('2a contiguous + matching -> ok hand-off',has(F,/^1 balance hand-offs line up/,'ok'),F);T('2a no gap warning',!has(F,/gap/));}
 {const F=run(withFiles([ST('2026-10-01','2026-10-31',100,150),ST('2026-11-02','2026-11-30',150,200)]));T('2b one missing day -> gap warn',has(F,/^1 gap between statements/,'warn'),F);T('2b gap text',/nothing between 2026-10-31 and 2026-11-02/.test(itemsOf(F,/gap/)));T('2b no handoff check across a gap',!has(F,/hand-off/)&&!has(F,/carry over/));}
 {const F=run(withFiles([ST('2026-12-01','2026-12-31',100,150),ST('2027-01-01','2027-01-31',150,200)]));T('2c year boundary is contiguous',!has(F,/gap/)&&has(F,/hand-offs line up/),F);}
 {const F=run(withFiles([ST('2027-02-01','2027-02-28',100,150),ST('2027-03-01','2027-03-31',150,200)]));T('2d february contiguous',!has(F,/gap/),F);}
@@ -59,13 +59,13 @@ const withFiles=(files,txns)=>mk({files,txns:txns||[tx({date:'2026-10-10'})]});
 {const F=run(withFiles([ST('2026-01-01','2026-01-31',100,150),ST('2026-01-05','2026-03-05',140,300),ST('2026-02-01','2026-02-28',150,200)]));T('2u contained statement overlapped by a long one: no false gap',!has(F,/gap/),F);}
 {const F=run(withFiles([ST('2026-10-01','2026-10-31',100,150),ST('2026-10-31','2026-11-30',150,200)]));T('2v shared boundary day with matching balances -> ok',!has(F,/carry over/)&&has(F,/hand-offs line up/),F);}
 {const F=run(withFiles([ST('2026-10-01','2026-10-31',100,150),ST('2026-10-31','2026-11-30',160,200)]));T('2w shared boundary day with a jump -> bad',has(F,/carry over/,'bad'),F);}
-{const F=run(withFiles([ST('2026-01-01','2026-01-31',1,2),ST('2026-02-01','2026-02-28',2,3),ST('2026-03-01','2026-03-31',3,4),ST('2026-04-01','2026-04-30',4,5)]));T('2x four months -> 3 hand-offs',has(F,/^3 statement-to-statement/),F);}
+{const F=run(withFiles([ST('2026-01-01','2026-01-31',1,2),ST('2026-02-01','2026-02-28',2,3),ST('2026-03-01','2026-03-31',3,4),ST('2026-04-01','2026-04-30',4,5)]));T('2x four months -> 3 hand-offs',has(F,/^3 balance hand-offs/),F);}
 {const F=run(withFiles([ST('2026-01-01','2026-01-31',1,2),ST('2026-03-01','2026-03-31',2,3),ST('2026-05-01','2026-05-31',3,4)]));T('2y two gaps -> plural',has(F,/^2 gaps between statements/),F);}
 {const F=run(withFiles([ST('2026-02-01','2026-02-10',1,2),ST('2026-02-12','2026-02-20',2,3)]));T('2z gap of exactly one missing day',has(F,/gap/),F);}
 
 // ---------- 3. ledger vs statement ----------
 const L3=(txns,f)=>run(mk({files:[file(Object.assign({start:'2026-10-01',end:'2026-10-31',beginBal:100,endBal:150},f||{}))],txns}));
-{const F=L3([tx({date:'2026-10-05',amount:80}),tx({date:'2026-10-20',amount:-30})]);T('3a ledger net == statement net -> ok',has(F,/^Ledger adds up to the balances printed on all 1 statements/,'ok'),F);}
+{const F=L3([tx({date:'2026-10-05',amount:80}),tx({date:'2026-10-20',amount:-30})]);T('3a ledger net == statement net -> ok',has(F,/^Ledger adds up on all 1 statements/,'ok'),F);}
 {const F=L3([tx({date:'2026-10-05',amount:80}),tx({date:'2026-10-20',amount:-29.5})]);T('3b ledger off by 0.50 -> bad',has(F,/^Ledger no longer adds up to 1 statement/,'bad'),F);T('3b item shows both numbers',/statement net \$50\.00, your ledger \$50\.50/.test(itemsOf(F,/Ledger no longer/)),itemsOf(F,/Ledger no longer/));}
 {const F=L3([tx({date:'2026-10-05',amount:50.02})]);T('3c 2 cents off tolerated',!has(F,/Ledger no longer/),F);}
 {const F=L3([tx({date:'2026-10-05',amount:50.03})]);T('3d 3 cents off flagged',has(F,/Ledger no longer/,'bad'),F);}
@@ -80,7 +80,7 @@ const L3=(txns,f)=>run(mk({files:[file(Object.assign({start:'2026-10-01',end:'20
 {const F=L3([],{beginBal:100,endBal:150});T('3m empty ledger but balance moved -> bad',has(F,/Ledger no longer/,'bad'),F);}
 {const t=[];for(let i=0;i<1000;i++)t.push(tx({date:'2026-10-'+String(1+i%28).padStart(2,'0'),amount:0.1}));const F=L3(t,{beginBal:0,endBal:100});T('3n float drift over 1000 rows tolerated',has(F,/Ledger adds up/,'ok'),F);}
 {const F=L3([tx({date:'2026-10-05',amount:0.1}),tx({date:'2026-10-06',amount:0.2})],{beginBal:0,endBal:0.3});T('3o 0.1+0.2',has(F,/Ledger adds up/,'ok'),F);}
-{const S=mk({files:[file({beginBal:100,endBal:150,start:'2026-10-01',end:'2026-10-31'}),file({beginBal:150,endBal:300,start:'2026-11-01',end:'2026-11-30'})],txns:[tx({date:'2026-10-05',amount:50}),tx({date:'2026-11-05',amount:150})]});T('3p two statements each checked, plural ok line',has(run(S),/^Ledger adds up to the balances printed on all 2 statements/),run(S));}
+{const S=mk({files:[file({beginBal:100,endBal:150,start:'2026-10-01',end:'2026-10-31'}),file({beginBal:150,endBal:300,start:'2026-11-01',end:'2026-11-30'})],txns:[tx({date:'2026-10-05',amount:50}),tx({date:'2026-11-05',amount:150})]});T('3p two statements each checked, plural ok line',has(run(S),/^Ledger adds up on all 2 statements/),run(S));}
 {const S=mk({files:[file({beginBal:100,endBal:150}),file({beginBal:150,endBal:300,start:'2026-11-01',end:'2026-11-30'})],txns:[tx({date:'2026-10-05',amount:50}),tx({date:'2026-11-05',amount:10})]});const F=run(S);T('3q only the broken statement is listed',has(F,/^Ledger no longer adds up to 1 statement/)&&/2026-11-01/.test(itemsOf(F,/Ledger no longer/))&&!/2026-10-01 → 2026-10-31/.test(itemsOf(F,/Ledger no longer/)),F);}
 {const S=mk({files:[file({beginBal:100,endBal:150}),file({beginBal:100,endBal:150})],txns:[tx({date:'2026-10-05',amount:50})]});T('3r same statement saved twice is not double-counted against the ledger',has(run(S),/Ledger adds up/,'ok'),run(S));}
 {const S=mk({accounts:[acct('A','Card','credit')],files:[file({beginBal:-200,endBal:-260})],txns:[tx({date:'2026-10-05',amount:-60})]});T('3s credit card with signed balances',has(run(S),/Ledger adds up/,'ok'),run(S));}
@@ -88,7 +88,7 @@ const L3=(txns,f)=>run(mk({files:[file(Object.assign({start:'2026-10-01',end:'20
 
 // ---------- 4. rows with no original ----------
 {const S=mk({files:[file()],txns:[tx({src:'f1'}),tx({src:undefined,date:'2026-10-12'})]});const F=run(S);T('4a manual row inside a statement period without src -> warn',has(F,/^1 transaction has no saved original/,'warn'),F);}
-{const S=mk({files:[file()],txns:[tx({src:'f1'}),tx({src:'f1'})]});T('4b all linked -> ok',has(run(S),/^All 2 transactions that appear on a statement link to a saved original/,'ok'),run(S));}
+{const S=mk({files:[file()],txns:[tx({src:'f1'}),tx({src:'f1'})]});T('4b all linked -> ok',has(run(S),/^All 2 statement rows link to a saved original/,'ok'),run(S));}
 {const S=mk({files:[file()],txns:[tx({src:'f1'}),tx({src:undefined,sf:true,date:'2026-11-03'})]});const F=run(S);T('4c bank-synced row outside any statement is not a problem',!has(F,/no saved original/,'warn'),F);T('4c ...and the check still passes',has(F,/link to a saved original|transactions link/),F);}
 {const S=mk({files:[file()],txns:[tx({src:undefined,sf:true,date:'2026-10-12'})]});T('4d synced row INSIDE a statement period without a link is flagged',has(run(S),/no saved original/,'warn'),run(S));}
 {const S=mk({files:[file()],txns:[tx({src:undefined,sf:true,date:'2026-10-12',acct:'B'})],accounts:[acct('A'),acct('B','Other')]});T('4e statement period of another account does not count',!has(run(S),/no saved original/,'warn'),run(S));}
@@ -97,7 +97,7 @@ const L3=(txns,f)=>run(mk({files:[file(Object.assign({start:'2026-10-01',end:'20
 // ---------- 5. transfers ----------
 const TR=(o)=>tx(Object.assign({cat:'Transfer',desc:'Transfer'},o));
 const S5=(txns,accts)=>mk({accounts:accts||[acct('A','Checking'),acct('B','Savings','savings')],txns});
-{const F=run(S5([TR({acct:'A',amount:-100}),TR({acct:'B',amount:100})]));T('5a matched pair -> ok, singular',has(F,/^1 transfer matched between your accounts/,'ok'),F);}
+{const F=run(S5([TR({acct:'A',amount:-100}),TR({acct:'B',amount:100})]));T('5a matched pair -> ok, singular',has(F,/^1 transfer matched$/,'ok'),F);}
 {const F=run(S5([TR({acct:'A',amount:-100}),TR({acct:'B',amount:100,date:'2026-10-14'})]));T('5b 4 days apart still matches',has(F,/^1 transfer matched/),F);}
 {const F=run(S5([TR({acct:'A',amount:-100}),TR({acct:'B',amount:100,date:'2026-10-15'})]));T('5c 5 days apart does not match',!has(F,/matched/)&&has(F,/transfers? goe?s? to or from/),F);}
 {const F=run(S5([TR({acct:'A',amount:-100}),TR({acct:'A',amount:100})]));T('5d same account never matches itself',!has(F,/matched/),F);}
