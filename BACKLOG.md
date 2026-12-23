@@ -20,7 +20,7 @@ whether to fix it immediately. Do not decide that on your own.
 
 ## Next patch
 
-Nothing yet.
+- Design-rules sweep (CLAUDE.md "Design rules"): long lists show 10 then "View 10 more" (now 5/7/8 in places); every chart shows values on its bars (spending, trends, net worth); Delete only inside Edit, red, type DELETE to confirm; no emoji icons anywhere; numbers follow each screen's filters; text one line with shrink-to-fit.
 
 ## Later
 
