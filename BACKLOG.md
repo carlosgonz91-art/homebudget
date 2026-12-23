@@ -36,6 +36,10 @@ Logged but too vague to act on yet.
 
 ## Done
 
+### v1.99.1
+- Gig income counts jobs from Gig Driver Assist (GigDriverAssist-backup.csv in Google Drive) on the day you do them, instead of waiting for bank deposits. Matches GD to the cent.
+- "Taxes owed" in red; "Over" instead of a negative "Left" past the weekly limit.
+
 ### v1.99.0
 - Tiles: no colored boxes anywhere. Number on top, label and detail on one line under it, color only on the number. − + = shown where the numbers add up (Cash flow, Bills this month, Month in review). Covers every tile group, the Invest summary, loan details and Audit.
 - Invest summary: Gain since bought (green) moved up beside In positions; Ready to invest moved down beside CD interest.

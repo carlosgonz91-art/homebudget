@@ -103,7 +103,7 @@ const sp = path.join(SHOTS, 'synthetic-money.json'); fs.writeFileSync(sp, JSON.s
           const wk = gig.filter(t => t.date >= sun && t.date <= T).reduce((a, t) => a + t.amount, 0), yr = gig.filter(t => t.date.startsWith(T.slice(0, 4))).reduce((a, t) => a + t.amount, 0);
           const rd = () => [...document.querySelector('.gigc').querySelectorAll('.stile')].map(e => [((e.querySelector('small') || {}).firstChild || { textContent: '' }).textContent.trim(), money(e.querySelector('b').textContent)]);
           let tl2 = rd(); n += near('gig this week', (tl2.find(z => z[0] === 'Earned') || [])[1], wk);
-          const pct = S.gigTax == null ? 25 : S.gigTax; n += near('gig tax set-aside', (tl2.find(z => z[0] === 'Taxes') || [])[1], wk * pct / 100);
+          const pct = S.gigTax == null ? 25 : S.gigTax; n += near('gig tax set-aside', (tl2.find(z => z[0] === 'Taxes owed') || [])[1], wk * pct / 100);
           const bars = [...document.querySelectorAll('.gigc .gbc i')].length; n += near('gig week has 7 days', bars, 7, 0);
           UI.gigP = 'year'; render(); await wait(); tl2 = rd(); n += near('gig this year', (tl2.find(z => z[0] === 'Earned') || [])[1], yr);
           UI.gigP = 'week'; render(); await wait(); }

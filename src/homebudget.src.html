@@ -884,7 +884,7 @@ html,body{touch-action:pan-x pan-y}
 .gbc{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
 .gbc i{display:block;width:100%;flex:none;border-radius:6px;background:var(--track)}.gigc .wth{flex-direction:row;align-items:center;flex-wrap:nowrap}
 .gbc i.on{background:linear-gradient(180deg,#7c3aed,#4f46e5)}
-.gbv{font-size:10.5px;font-weight:700;color:var(--ink);white-space:nowrap;min-height:13px}
+.gbv{font-size:10.5px;font-weight:700;color:var(--ink);white-space:nowrap;min-height:13px;position:relative;z-index:1;background:var(--card);padding:0 3px;border-radius:4px}
 .gbl{font-size:11.5px;color:var(--mute);white-space:nowrap;min-height:15px}.gbc.now .gbl{color:var(--brand,#4f46e5);font-weight:800}
 .giglim{position:absolute;left:0;right:0;border-top:2px dashed color-mix(in srgb,var(--mute) 60%,transparent);pointer-events:none}
 .giglim span{position:absolute;right:0;bottom:2px;font-size:11px;font-weight:700;color:var(--mute);background:var(--card);padding-left:4px}
@@ -2609,7 +2609,8 @@ function gigRange(){
   const a=UI.gigA||dstr(dayNum(T)-29),b=UI.gigB||T;return {p,a:a<=b?a:b,b:a<=b?b:a};
 }
 function gigHTML(){
-  const T=todayISO(),G=S.txns.map(t=>[t,gigApp(t)]).filter(x=>x[1]);
+  const T=todayISO(),GJ=S.gdGig&&S.gdGig.jobs&&S.gdGig.jobs.length?S.gdGig.jobs:null;
+  const G=GJ?GJ.map(j=>[{date:j.d,amount:j.a},j.app]):S.txns.map(t=>[t,gigApp(t)]).filter(x=>x[1]);
   if(!G.some(([t])=>dayNum(T)-dayNum(t.date)<=90)) return '';
   const R=gigRange(),{p,a,b}=R,inR=G.filter(([t])=>t.date>=a&&t.date<=b),earned=inR.reduce((s,[t])=>s+t.amount,0);
   const pct=S.gigTax==null?25:S.gigTax,lim=S.gigLimit===undefined?151:(+S.gigLimit||0);
@@ -2621,7 +2622,7 @@ function gigHTML(){
   else if(unit==='w'){for(let n=dayNum(gigWk(a));n<=dayNum(b);n+=7){const s0=dstr(Math.max(n,dayNum(a))),e0=dstr(Math.min(n+6,dayNum(b)));B.push({k:s0,l:md(s0),a:s0,b:e0,now:T>=s0&&T<=e0});}}
   else{let ym=a.slice(0,7);while(ym<=b.slice(0,7)){const s0=ym+'-01'<a?a:ym+'-01',e0=ymEnd(ym)>b?b:ymEnd(ym);B.push({k:ym,l:new Date(ym+'-15T12:00:00').toLocaleDateString('en-US',{month:'narrow'}),a:s0,b:e0,now:T.slice(0,7)===ym});ym=addMonths(ym,1);}}
   for(const x of B) x.v=inR.filter(([t])=>t.date>=x.a&&t.date<=x.b).reduce((s,[t])=>s+t.amount,0);
-  const showLim=lim>0&&unit==='d'&&p==='week',mx=Math.max(1,...B.map(x=>x.v),showLim?lim*1.08:0);
+  const showLim=lim>0&&unit==='d'&&p==='week',mx=Math.max(1,...B.map(x=>x.v),showLim?lim:0)*(showLim?1.25:1);
   const amt=v=>v>=1000?'$'+(v/1000).toFixed(v>=1e4?0:1)+'K':'$'+Math.round(v);
   const bars='<div class="gigbars'+(B.length>16?' many':'')+'" role="img" aria-label="Gig income by '+({d:'day',w:'week',m:'month'})[unit]+'">'
     +(showLim?'<div class="giglim" style="bottom:calc('+(lim/mx*100).toFixed(2)+'% * .78 + 18px)"><span>'+fmt0(lim)+' limit</span></div>':'')
@@ -2630,11 +2631,11 @@ function gigHTML(){
   const nav=p==='custom'?'':'<div class="gignav"><button type="button" class="ib" data-act="gigo" data-d="-1" aria-label="Earlier">‹</button><span>'+lbl+'</span><button type="button" class="ib" data-act="gigo" data-d="1" aria-label="Later"'+((UI.gigO||0)>=0?' disabled':'')+'>›</button></div>';
   const seg='<div class="seg2 wts" role="group" aria-label="Gig income period">'+[['week','Week'],['month','Month'],['year','Year'],['custom','Custom']].map(([k,t])=>'<button type="button" data-act="gigp" data-p="'+k+'" class="'+(p===k?'on':'')+'" aria-pressed="'+(p===k)+'">'+t+'</button>').join('')+'</div>';
   const cust=p==='custom'?'<div class="gigcu"><input type="date" data-chg="giga" value="'+a+'" max="'+T+'" aria-label="From"><span>to</span><input type="date" data-chg="gigb" value="'+b+'" max="'+T+'" aria-label="To"></div>':'';
-  const tiles=stiles([{k:'Earned',v:fmt0(earned)},{k:'Taxes',v:fmt0(earned*pct/100),s:pct+'%'},showLim?{k:'Left',v:(earned>lim?'−':'')+fmt0(Math.abs(lim-earned)),s:'of '+fmt0(lim),c:earned>lim?'var(--bad)':''}:null]);
+  const tiles=stiles([{k:'Earned',v:fmt0(earned)},{k:'Taxes owed',v:fmt0(earned*pct/100),s:pct+'%',c:earned>=0.5?'var(--bad)':''},showLim?{k:earned>lim?'Over':'Left',v:fmt0(Math.abs(lim-earned)),s:'of '+fmt0(lim),c:earned>lim?'var(--bad)':''}:null]);
   const Q=(()=>{const yr=T.slice(0,4);return [[yr+'-01-15','Jan 15'],[yr+'-04-15','Apr 15'],[yr+'-06-15','Jun 15'],[yr+'-09-15','Sep 15'],[(+yr+1)+'-01-15','Jan 15']].find(q=>q[0]>=T);})();
   return '<section class="card gigc"><div class="wth"><h2>Gig income</h2>'+nav+'</div>'+seg+cust+tiles+bars
    +'<div class="gigf"><label class="sub">Taxes <select data-chg="gigtax" aria-label="Percent of gig pay to set aside for taxes">'+[0,15,20,25,30,35].map(v=>'<option value="'+v+'"'+(v===pct?' selected':'')+'>'+v+'%</option>').join('')+'</select></label><label class="sub">Limit $<input type="number" inputmode="decimal" min="0" step="1" data-chg="giglim" value="'+(lim||'')+'" placeholder="none" aria-label="Unemployment weekly earnings limit"></label>'+(Q?'<span class="sub">Next tax <b>'+Q[1]+'</b></span>':'')+'</div>'
-   +itipH('Deposits from DoorDash, Instacart, Walmart Spark, Amazon Flex, Favor and other gig apps, by the day they reached your bank. Weeks run Sunday to Saturday, like an unemployment benefit week; the weekly limit line shows how much more you can earn this week before it counts against your benefit. Taxes is a simple percentage: gig pay has no tax taken out, and estimated payments are due Apr 15, Jun 15, Sep 15 and Jan 15.')+'</section>';
+   +itipH((GJ?'Jobs from Gig Driver Assist, by the day you did them (updated '+gdAgo(S.gdGig.at)+'). Without it, deposits from the gig apps are counted on the day they reach your bank.':'Deposits from DoorDash, Instacart, Walmart Spark, Amazon Flex, Favor and other gig apps, by the day they reached your bank. Connect Google Drive to count jobs from Gig Driver Assist the day you do them.')+' Weeks run Sunday to Saturday, like an unemployment benefit week; the weekly limit line shows how much more you can earn this week before it counts against your benefit. Taxes is a simple percentage: gig pay has no tax taken out, and estimated payments are due Apr 15, Jun 15, Sep 15 and Jan 15.')+'</section>';
 }
 function paceOf(ym){
   const T=todayISO();if(ym!==T.slice(0,7)) return null;
@@ -4828,6 +4829,23 @@ function gdBoot(){
    if(pend&&GD_JUST){GD_JUST=false;if(gdCanWrite()) return outTo(pend,'drive');toast('Google did not allow saving to Drive, so it was saved to this device.');return outTo(pend,'device');}}
   if(GD_JUST){GD_JUST=false;if(c.folderIn&&!c.folder) return gdLink(c.folderIn);if(c.folder) return gdSync(true);UI.tab='settings';UI.goto='s-gdrive';render();return;}
   if(c.folder&&gdTok()&&Date.now()-(c.last||0)>5*60e3) gdSync(false);
+  if(gdTok()) gdGigPull();
+}
+// Gig Driver Assist writes its jobs to GigDriverAssist-backup.csv in Google Drive the moment you finish one;
+// the bank only sees the money days later, when the app pays out. The Gig income card counts these jobs.
+// Rows that start with "E": E,time,amount,app,,key,orders
+async function gdGigPull(force){
+  if(!force&&Date.now()-(UI._gdgAt||0)<5*6e4) return;UI._gdgAt=Date.now();
+  try{
+    const j=await (await gdApi('files',{q:"name='GigDriverAssist-backup.csv' and trashed=false",orderBy:'modifiedTime desc',pageSize:'1',fields:'files(id,modifiedTime)',supportsAllDrives:'true',includeItemsFromAllDrives:'true'})).json();
+    const f=j.files&&j.files[0];if(!f) return;
+    if(S.gdGig&&S.gdGig.mod===f.modifiedTime) return;
+    const txt=await (await gdApi('files/'+f.id,{alt:'media',supportsAllDrives:'true'})).text(),seen=new Set(),jobs=[];
+    for(const ln of txt.split(/\r?\n/)){if(ln.slice(0,2)!=='E,') continue;const c=ln.split(','),ts=+c[1],a=+c[2],k=c[5]||(c[3]+'|'+c[1]);
+      if(!(ts>0)||!(a>0)||seen.has(k)) continue;seen.add(k);const d=new Date(ts);jobs.push({d:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),a:Math.round(a*100)/100,app:c[3]||'Gig'});}
+    if(!jobs.length) return;
+    S.gdGig={mod:f.modifiedTime,at:Date.now(),jobs};save();dlog('gdrive','Gig Driver Assist jobs',{n:jobs.length});if(UI.tab==='dash') render();
+  }catch(e){if(e.message!=='auth') dlog('gdrive','Gig Driver Assist read failed',{m:String(e.message||e).slice(0,120)});}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible') try{gdBoot();}catch(e){}});
 const gdAgo=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';};
@@ -4863,7 +4881,7 @@ function sfCardHTML(){
   return T+hmeta('<b class="okg">Connected</b>')+'</h2>'+itipH(tip)+'<p class="bkline">SimpleFIN</p><p class="sub stwhen">'+(SF.last?'Synced '+bkWhen(SF.last*1000):'Not synced yet')+'</p>'
    +'<div class="sfbtns"><button type="button" class="btn small" data-act="sfsync" data-ico="lead">Sync</button><a class="btn ghost small" href="https://bridge.simplefin.org" target="_blank" rel="noopener" aria-label="Manage on SimpleFIN (opens a new tab)">SimpleFIN '+EXTI+'</a><button class="btn danger small sfdc" data-act="sfdisconnect" data-ico="lead" aria-label="Disconnect bank sync">Disconnect</button></div></section>';
 }
-const APP_VERSION='1.99.0';
+const APP_VERSION='1.99.1';
 // an older copy of the app (a saved offline copy, say) must never run over newer data: it can't save, and it asks you to reload
 {const vn=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);let mx=null;try{mx=localStorage.getItem('hb-maxver');}catch(e){}
  if(mx&&vn(mx)>vn(APP_VERSION)) UI.stale=mx;else try{localStorage.setItem('hb-maxver',APP_VERSION);}catch(e){}}
