@@ -36,6 +36,9 @@ Logged but too vague to act on yet.
 
 ## Done
 
+### v2.0.1
+- Gig income: weekly limit comes from the Unemployed & Dangerous app (25% of the $619 benefit = $154.75); no text on the limit line, so bar amounts never hide it.
+
 ### v2.0.0
 - Every list shows 10, then "View 10 more" (rules list too; no more pages).
 - Rules: Delete buttons only in Edit; deleting a rule, an account or everything asks you to type DELETE.
